@@ -1,0 +1,3 @@
+# Code-a-Pookalam 2026
+# Zero external Python runtime dependencies required.
+# Pure HTML5 Canvas 2D, Vanilla JavaScript (ES6+), and Modern CSS3.

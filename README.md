@@ -101,17 +101,24 @@ This project is **100% procedurally generated through code**:
 
 ## 🚀 How to Run
 
-### Option 1: Direct Browser Launch (Easiest)
-Simply double-click `index.html` or open it in any modern browser (Chrome, Firefox, Safari, Edge, Opera). No internet server or installation required.
+### Option 1: Using the Python Launcher (Recommended)
+Run the Python launcher from the root or `Codes/` folder:
+```bash
+python pookalam.py
+```
+*Automatically starts a local HTTP server and opens Vismaya Pookalam in your default browser.*
 
-### Option 2: Using a Local HTTP Server
+### Option 2: Direct Browser Launch
+Simply double-click `Codes/index.html` or open it in any modern web browser (Chrome, Firefox, Safari, Edge). No internet server or installation required.
+
+### Option 3: Using a Local HTTP Server
 
 **Using Python:**
 ```bash
-# Python 3
+# From workspace root
 python -m http.server 8000
 ```
-Then open `http://localhost:8000` in your browser.
+Then open `http://localhost:8000/Codes/index.html` in your browser.
 
 **Using Node.js:**
 ```bash
@@ -120,7 +127,7 @@ npx serve .
 
 **Using VS Code:**
 - Install the **Live Server** extension.
-- Right-click `index.html` and select **Open with Live Server**.
+- Right-click `Codes/index.html` and select **Open with Live Server**.
 
 ---
 
@@ -128,15 +135,17 @@ npx serve .
 
 ```
 CODE-A-POOKALAM-2026/
-├── index.html                  # Main HTML structure and canvas layout
-├── style.css                   # Responsive styling and festive glassmorphism UI
-├── script.js                   # Procedural canvas engine, animations & audio synthesis
-├── Audio.m4a                   # Festive ambient temple soundtrack
-├── process and learnings.txt   # Comprehensive approach, learnings & submission details
-└── README.md                   # Documentation, challenge overview, and submission details
-```
+├── Codes/                      # Complete source code & web application
+│   ├── index.html              # Main HTML5 Canvas interface
+│   ├── style.css               # Festive styles & animations
+│   ├── script.js               # Procedural geometry, physics & audio engine
+│   ├── pookalam.py             # Python app launcher
+│   └── Audio/                  # Festive background music
+├── Final Output/               # High-resolution (2000x2000) PNG exports
+├── Process and Learnings.txt   # Process report & learnings
+├── README.md                   # Project documentation
+└── requirements.txt            # Environment specifications
 
----
 
 ## 🎊 Happy Onam! 🎊
 *Submitted for **Code-a-Pookalam 2026** organized by **TinkerHub RIT**.*  

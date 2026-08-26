@@ -775,13 +775,28 @@ function animate(now) {
 requestAnimationFrame(animate);
 
 // Background Festive Music Audio Management
-const bgMusic = document.getElementById('bgMusic') || new Audio('Audio.m4a');
+const bgMusic = document.getElementById('bgMusic') || new Audio('../Audio/Audio.m4a');
+const AUDIO_SOURCES = [
+  '../Audio/Audio.m4a',
+  'Audio/Audio.m4a',
+  '../audio/audio.m4a',
+  'audio/audio.m4a',
+  'Audio.m4a'
+];
+let audioSourceIdx = 0;
+
 if (bgMusic) {
   bgMusic.loop = true;
+  bgMusic.volume = 0.75;
   bgMusic.addEventListener('error', () => {
-    // Fallback if case sensitivity differences exist on some hosting servers
-    if (!bgMusic.src.toLowerCase().endsWith('audio.m4a')) {
-      bgMusic.src = 'audio.m4a';
+    // Intelligent sequential fallback across possible path hierarchies
+    audioSourceIdx++;
+    if (audioSourceIdx < AUDIO_SOURCES.length) {
+      bgMusic.src = AUDIO_SOURCES[audioSourceIdx];
+      bgMusic.load();
+      if (state.audioEnabled) {
+        bgMusic.play().catch(() => {});
+      }
     }
   });
 }
@@ -793,6 +808,8 @@ function playBgMusic() {
   const btnAudio = document.getElementById('btnAudio');
   if (audioStatus) audioStatus.textContent = 'On';
   if (btnAudio) btnAudio.classList.add('active');
+
+  initAudio();
 
   const playPromise = bgMusic.play();
   if (playPromise !== undefined) {
@@ -806,6 +823,7 @@ function playBgMusic() {
         // Autoplay policy: waiting for first user click/touch gesture
         const unlockAudio = () => {
           if (state.audioEnabled && bgMusic.paused) {
+            initAudio();
             bgMusic.play().then(() => {
               if (audioStatus) audioStatus.textContent = 'On';
               if (btnAudio) btnAudio.classList.add('active');
@@ -814,10 +832,12 @@ function playBgMusic() {
           window.removeEventListener('click', unlockAudio);
           window.removeEventListener('touchstart', unlockAudio);
           window.removeEventListener('pointerdown', unlockAudio);
+          window.removeEventListener('keydown', unlockAudio);
         };
         window.addEventListener('click', unlockAudio, { once: true });
         window.addEventListener('touchstart', unlockAudio, { once: true });
         window.addEventListener('pointerdown', unlockAudio, { once: true });
+        window.addEventListener('keydown', unlockAudio, { once: true });
       });
   }
 }
@@ -849,26 +869,35 @@ function initAudio() {
   }
 }
 
+// Global user gesture listener to unlock Web Audio context seamlessly
+const unlockAudioContextOnGesture = () => {
+  initAudio();
+};
+window.addEventListener('click', unlockAudioContextOnGesture, { passive: true });
+window.addEventListener('touchstart', unlockAudioContextOnGesture, { passive: true });
+window.addEventListener('pointerdown', unlockAudioContextOnGesture, { passive: true });
+window.addEventListener('keydown', unlockAudioContextOnGesture, { passive: true });
+
 function playChime(freq = 528) {
   initAudio();
   if (!state.audioCtx) return;
 
   try {
+    const now = state.audioCtx.currentTime;
     const osc = state.audioCtx.createOscillator();
     const gain = state.audioCtx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(freq * 1.5, state.audioCtx.currentTime + 0.8);
+    osc.frequency.setValueAtTime(freq, now);
 
-    gain.gain.setValueAtTime(0.18, state.audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + 1.2);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
 
     osc.connect(gain);
     gain.connect(state.audioCtx.destination);
 
-    osc.start();
-    osc.stop(state.audioCtx.currentTime + 1.2);
+    osc.start(now);
+    osc.stop(now + 1.2);
   } catch (e) {
     console.warn("Audio chime playback note:", e);
   }
