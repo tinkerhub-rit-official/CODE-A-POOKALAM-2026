@@ -858,22 +858,6 @@ function playBgMusic() {
       .catch(() => {
         // Autoplay policy prevented playback until first user gesture:
         updateAudioUI(false);
-        const unlockAudio = () => {
-          if (state.rotating && bgMusic.paused) {
-            initAudio();
-            bgMusic.play().then(() => {
-              updateAudioUI(true);
-            }).catch(() => {});
-          }
-          window.removeEventListener('click', unlockAudio);
-          window.removeEventListener('touchstart', unlockAudio);
-          window.removeEventListener('pointerdown', unlockAudio);
-          window.removeEventListener('keydown', unlockAudio);
-        };
-        window.addEventListener('click', unlockAudio, { once: true });
-        window.addEventListener('touchstart', unlockAudio, { once: true });
-        window.addEventListener('pointerdown', unlockAudio, { once: true });
-        window.addEventListener('keydown', unlockAudio, { once: true });
       });
   }
 }
@@ -914,14 +898,17 @@ function initAudio() {
   }
 }
 
-// Global user gesture listener to unlock Web Audio context seamlessly
-const unlockAudioContextOnGesture = () => {
+// Global user gesture listener to unlock Web Audio & start music if rotating
+const unlockAudioOnGesture = () => {
   initAudio();
+  if (state.rotating && bgMusic && bgMusic.paused) {
+    playBgMusic();
+  }
 };
-window.addEventListener('click', unlockAudioContextOnGesture, { passive: true });
-window.addEventListener('touchstart', unlockAudioContextOnGesture, { passive: true });
-window.addEventListener('pointerdown', unlockAudioContextOnGesture, { passive: true });
-window.addEventListener('keydown', unlockAudioContextOnGesture, { passive: true });
+window.addEventListener('click', unlockAudioOnGesture, { passive: true });
+window.addEventListener('touchstart', unlockAudioOnGesture, { passive: true });
+window.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });
+window.addEventListener('keydown', unlockAudioOnGesture, { passive: true });
 
 function playChime(freq = 528) {
   initAudio();
