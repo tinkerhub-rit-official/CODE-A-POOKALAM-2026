@@ -1,4 +1,4 @@
-# 🌸 Digital Pookalam 2026 🌸
+# 🌸 Vismaya Pookalam 2026 🌸
 ### *Procedural Floral Carpet & Sacred Geometry Simulation for Onam*
 
 [![Code-a-Pookalam 2026](https://img.shields.io/badge/Event-Code--a--Pookalam_2026-orange.svg)](https://github.com/Jobin-P-Binu/CODE-A-POOKALAM-2026)
@@ -80,7 +80,8 @@ This project is **100% procedurally generated through code**:
 ## 🌀 Animation & Physics Engine
 
 - **🌸 Progressive Bloom Layout Animation:** Recreates the real-life process of creating a Pookalam layer-by-layer from center to outer perimeter.
-- **🔄 Celestial Rotation:** Smooth angular rotation simulating meditative revolving mandala art.
+- **🔄 Celestial Rotation & 10s Auto-Start:** Smooth angular rotation simulating meditative revolving mandala art, auto-engaging 10 seconds post-bloom.
+- **🌐 Interactive 3D Parallax Tilt:** Real-time mouse position and mobile gyroscope integration rendering 3D perspective pitch and yaw angles ($[-12^\circ, +12^\circ]$).
 - **🍃 Falling Petals Particle System:** 45 kinetic particles with individual drift velocities, sinusoidal sway, and spin physics:
   $$\Delta y = v_y \cdot \text{speed}, \quad \Delta x = v_x \cdot \text{speed}, \quad \Delta \theta = \omega \cdot \text{speed}$$
 - **🔥 Diya Flame Flicker Physics:** Real-time dual-frequency wave modulation simulating realistic draft over burning oil wicks:
@@ -127,10 +128,12 @@ npx serve .
 
 ```
 CODE-A-POOKALAM-2026/
-├── index.html       # Main HTML structure and canvas layout
-├── style.css        # Responsive styling and festive glassmorphism UI
-├── script.js        # Procedural canvas engine, animations & audio synthesis
-└── README.md        # Documentation, challenge overview, and submission details
+├── index.html                  # Main HTML structure and canvas layout
+├── style.css                   # Responsive styling and festive glassmorphism UI
+├── script.js                   # Procedural canvas engine, animations & audio synthesis
+├── Audio.m4a                   # Festive ambient temple soundtrack
+├── process and learnings.txt   # Comprehensive approach, learnings & submission details
+└── README.md                   # Documentation, challenge overview, and submission details
 ```
 
 ---

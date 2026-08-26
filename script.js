@@ -1,1396 +1,1057 @@
 /**
- * ============================================================================
- * ONAM BLOOM — The Living Flower Mandala
- * 
- * An original procedural generative animated digital Pookalam created for a
- * national-level creative coding competition.
- * 
- * Technologies: HTML5 Canvas, Vanilla ES6+ JavaScript, Web Audio API
- * Author: Pair Programming Creative Technologist
- * ============================================================================
+ * CODE-A-POOKALAM 2026
+ * High Performance Digital Pookalam Engine (HTML5 Canvas 2D)
+ * Pure procedural mathematics, polar geometry, particle physics & Web Audio synthesis.
  */
 
-(function () {
-  'use strict';
+// Themes configuration
+const THEMES = {
+  traditional: {
+    name: "Traditional Onam",
+    outerRing: ["#5c0d11", "#8b0000", "#d32f2f"],
+    petals1: ["#ff8c00", "#ffa500", "#ffd700"],
+    petals2: ["#b71c1c", "#e53935", "#ffcdd2"],
+    petals3: ["#f57f17", "#fbc02d", "#fff9c4"],
+    petals4: ["#1b5e20", "#388e3c", "#81c784"],
+    lotus: ["#ad1457", "#d81b60", "#f48fb1", "#ffffff"],
+    goldTrim: "#ffd700",
+    lampFlame: "#ffea00",
+    lampGlow: "rgba(255, 140, 0, 0.4)",
+    lampBody: ["#ffe082", "#ffd54f", "#ffb300", "#ff8f00"]
+  },
+  royal: {
+    name: "Royal Padmanabha",
+    outerRing: ["#0d1b2a", "#1b263b", "#415a77"],
+    petals1: ["#ffd700", "#ffb703", "#fb8500"],
+    petals2: ["#1a237e", "#283593", "#5c6bc0"],
+    petals3: ["#880e4f", "#ad1457", "#ec407a"],
+    petals4: ["#004d40", "#00796b", "#4db6ac"],
+    lotus: ["#e65100", "#f57c00", "#ffb74d", "#ffffff"],
+    goldTrim: "#ffe082",
+    lampFlame: "#fff",
+    lampGlow: "rgba(255, 215, 0, 0.5)",
+    lampBody: ["#fff9c4", "#fff59d", "#ffd54f", "#ffa000"]
+  },
+  sunset: {
+    name: "Sunset Saffron",
+    outerRing: ["#3e1f04", "#7f2e00", "#bf360c"],
+    petals1: ["#ff3d00", "#ff6e40", "#ff9e80"],
+    petals2: ["#ffab00", "#ffd740", "#ffe57f"],
+    petals3: ["#dd2c00", "#ff6d00", "#ffab40"],
+    petals4: ["#4e342e", "#6d4c41", "#8d6e63"],
+    lotus: ["#c2185b", "#e91e63", "#f06292", "#fff"],
+    goldTrim: "#fff3a0",
+    lampFlame: "#ffff8d",
+    lampGlow: "rgba(255, 87, 34, 0.5)",
+    lampBody: ["#ffe082", "#ffca28", "#ffa000", "#e65100"]
+  },
+  kasavu: {
+    name: "Kasavu & Emerald",
+    outerRing: ["#14281d", "#1e3f20", "#2d5a27"],
+    petals1: ["#fefae0", "#faedcd", "#d4a373"],
+    petals2: ["#2d6a4f", "#40916c", "#74c69d"],
+    petals3: ["#d4af37", "#f3c053", "#fae588"],
+    petals4: ["#588157", "#a3b18a", "#dad7cd"],
+    lotus: ["#c59b27", "#e5be3e", "#fdf0d5", "#ffffff"],
+    goldTrim: "#ffd700",
+    lampFlame: "#fff",
+    lampGlow: "rgba(243, 192, 83, 0.5)",
+    lampBody: ["#fff8e1", "#ffecb3", "#ffe082", "#ffb300"]
+  },
+  enchanted: {
+    name: "Enchanted Twilight",
+    outerRing: ["#240046", "#3c096c", "#5a189a"],
+    petals1: ["#7b2cbf", "#9d4edd", "#c77dff"],
+    petals2: ["#ff007f", "#ff4d94", "#ff80bf"],
+    petals3: ["#00f5d4", "#00bbf9", "#9b5de5"],
+    petals4: ["#f15bb5", "#fee440", "#00f5d4"],
+    lotus: ["#9c27b0", "#ba68c8", "#e1bee7", "#ffffff"],
+    goldTrim: "#00f5d4",
+    lampFlame: "#e0aaff",
+    lampGlow: "rgba(199, 125, 255, 0.6)",
+    lampBody: ["#f3e5f5", "#e1bee7", "#ce93d8", "#ab47bc"]
+  }
+};
 
-  // --------------------------------------------------------------------------
-  // COLOR PALETTE CONSTANTS (Traditional Kerala & Festival Inspired)
-  // --------------------------------------------------------------------------
-  const PALETTE = {
-    // Primary Kerala Flower Colors
-    marigoldYellow: '#FFB300',
-    turmericGold: '#FFC107',
-    amberGold: '#FFA000',
-    vermilionOrange: '#FF5722',
-    deepOrange: '#E64A19',
-    crimsonRed: '#D32F2F',
-    deepRed: '#B71C1C',
-    rubyRose: '#C2185B',
-    jasmineWhite: '#FFFFF0',
-    creamWhite: '#FFFDE7',
-    freshGreen: '#4CAF50',
-    forestGreen: '#2E7D32',
-    deepGreen: '#1B5E20',
-    lotusPink: '#F48FB1',
-    vibrantPink: '#EC407A',
-    magenta: '#AD1457',
-    
-    // Ambient & Highlights
-    goldGlow: '#FFE082',
-    pureGold: '#FFD700',
-    sparkleWhite: '#FFFFFF',
-    shadowColor: 'rgba(10, 4, 2, 0.45)'
-  };
+// Application State
+const state = {
+  theme: 'traditional',
+  motif: 'nilavilakku',
+  symmetry: 16,
+  speed: 1,
+  rotating: false,
+  rotationAngle: 0,
+  petalsRain: true,
+  bloomProgress: 1,
+  isBlooming: false,
+  sparkles: [],
+  audioEnabled: false,
+  audioCtx: null
+};
 
-  // --------------------------------------------------------------------------
-  // EASING & MATH UTILITIES
-  // --------------------------------------------------------------------------
-  const MathUtils = {
-    clamp(val, min, max) {
-      return Math.max(min, Math.min(max, val));
-    },
-    
-    lerp(a, b, t) {
-      return a + (b - a) * t;
-    },
+// Canvas elements
+const canvas = document.getElementById('pookalamCanvas');
+const ctx = canvas ? canvas.getContext('2d') : null;
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas ? bgCanvas.getContext('2d') : null;
 
-    // Smooth cubic ease out
-    easeOutCubic(t) {
-      return 1 - Math.pow(1 - t, 3);
-    },
+// Setup background canvas resize
+function resizeBgCanvas() {
+  if (!bgCanvas) return;
+  bgCanvas.width = window.innerWidth || document.documentElement.clientWidth || 1000;
+  bgCanvas.height = window.innerHeight || document.documentElement.clientHeight || 1000;
+}
+window.addEventListener('resize', resizeBgCanvas);
+resizeBgCanvas();
 
-    // Elastic back overshoot for organic blooming unfurling
-    easeOutBack(t) {
-      const c1 = 1.4;
-      const c3 = c1 + 1;
-      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-    },
+// Petals Particle System for background
+const bgPetals = [];
+const PETAL_COLORS = ['#ff4500', '#ffd700', '#ffffff', '#e91e63', '#ff8c00', '#76ff03'];
 
-    // Smoothstep interpolation
-    smoothstep(min, max, value) {
-      const x = Math.max(0, Math.min(1, (value - min) / (max - min)));
-      return x * x * (3 - 2 * x);
-    },
+for (let i = 0; i < 45; i++) {
+  bgPetals.push({
+    x: Math.random() * (window.innerWidth || 1000),
+    y: Math.random() * (window.innerHeight || 1000),
+    size: 5 + Math.random() * 9,
+    speedY: 0.8 + Math.random() * 1.6,
+    speedX: (Math.random() - 0.5) * 1.2,
+    rotation: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 0.04,
+    color: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)],
+    opacity: 0.3 + Math.random() * 0.6
+  });
+}
 
-    // Deterministic pseudo-random based on seed index
-    hash(i) {
-      let x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
-      return x - Math.floor(x);
-    }
-  };
+// Sparkles on user click/touch (Max limit enforced to maintain high performance)
+const MAX_SPARKLES = 120;
+function addSparkles(clientX, clientY) {
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
 
-  // --------------------------------------------------------------------------
-  // WEB AUDIO ENGINE (Procedural Meditative Drone & Temple Bell)
-  // --------------------------------------------------------------------------
-  class AudioEngine {
-    constructor() {
-      this.ctx = null;
-      this.isPlaying = false;
-      this.masterGain = null;
-      this.droneOscillators = [];
-    }
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const canvasX = (clientX - rect.left) * scaleX;
+  const canvasY = (clientY - rect.top) * scaleY;
 
-    init() {
-      if (this.ctx) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        this.ctx = new AudioCtx();
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.setValueAtTime(0.2, this.ctx.currentTime);
-        this.masterGain.connect(this.ctx.destination);
-      } catch (e) {
-        console.warn('Web Audio API not supported in this browser.', e);
-      }
-    }
-
-    toggle() {
-      this.init();
-      if (!this.ctx) return false;
-
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume();
-      }
-
-      if (this.isPlaying) {
-        this.stopDrone();
-        this.isPlaying = false;
-      } else {
-        this.startDrone();
-        this.isPlaying = true;
-      }
-      return this.isPlaying;
-    }
-
-    startDrone() {
-      if (!this.ctx) return;
-      const baseFreq = 138.59; // C#3 root (traditional meditative pitch)
-      const harmonics = [1, 1.5, 2, 2.66, 3]; // Root, 5th, Octave, 4th, 12th
-
-      this.droneOscillators = harmonics.map((h, i) => {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        const filter = this.ctx.createBiquadFilter();
-
-        osc.type = i === 0 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(baseFreq * h, this.ctx.currentTime);
-
-        // Lowpass warm festival resonance
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(450 + i * 120, this.ctx.currentTime);
-
-        const targetVol = 0.08 / (i + 1);
-        gain.gain.setValueAtTime(0, this.ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(targetVol, this.ctx.currentTime + 3.0);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.masterGain);
-        osc.start();
-
-        return { osc, gain };
-      });
-    }
-
-    stopDrone() {
-      if (!this.ctx || !this.droneOscillators.length) return;
-      const now = this.ctx.currentTime;
-      this.droneOscillators.forEach(({ osc, gain }) => {
-        gain.gain.linearRampToValueAtTime(0.001, now + 1.5);
-        setTimeout(() => {
-          try { osc.stop(); osc.disconnect(); } catch (e) {}
-        }, 1600);
-      });
-      this.droneOscillators = [];
-    }
-
-    playChime(freq = 880) {
-      if (!this.ctx || !this.isPlaying) return;
-      try {
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.98, now + 1.2);
-
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        osc.start(now);
-        osc.stop(now + 2.1);
-      } catch (e) {}
-    }
+  // Limit particle array size
+  if (state.sparkles.length > MAX_SPARKLES) {
+    state.sparkles.splice(0, 15);
   }
 
-  // --------------------------------------------------------------------------
-  // PARTICLE & AMBIENT CLASSES
-  // --------------------------------------------------------------------------
-
-  // 1. Golden Pollen Particles (Orbiting Center)
-  class PollenParticle {
-    constructor(maxRadius) {
-      this.maxR = maxRadius;
-      this.reset(true);
-    }
-
-    reset(initial = false) {
-      this.angle = Math.random() * Math.PI * 2;
-      this.distance = initial ? Math.random() * this.maxR * 0.45 : Math.random() * this.maxR * 0.15;
-      this.orbitSpeed = (Math.random() * 0.008 + 0.002) * (Math.random() > 0.5 ? 1 : -1);
-      this.radialSpeed = Math.random() * 0.18 + 0.05;
-      this.size = Math.random() * 2.2 + 1.0;
-      this.alpha = Math.random() * 0.7 + 0.3;
-      this.fadeSpeed = Math.random() * 0.015 + 0.005;
-      this.fadeIn = true;
-      this.color = Math.random() > 0.3 ? PALETTE.pureGold : PALETTE.goldGlow;
-      this.sparklePhase = Math.random() * Math.PI * 2;
-    }
-
-    update(dt, mouseDist, mouseAngle) {
-      this.angle += this.orbitSpeed;
-      this.distance += this.radialSpeed;
-      this.sparklePhase += 0.08;
-
-      // Alpha pulsing & lifetime
-      if (this.fadeIn) {
-        this.alpha += this.fadeSpeed;
-        if (this.alpha >= 0.95) this.fadeIn = false;
-      } else {
-        this.alpha -= this.fadeSpeed * 0.75;
-        if (this.alpha <= 0.05 || this.distance > this.maxR * 0.48) {
-          this.reset(false);
-        }
-      }
-
-      // Mouse repulsion physics
-      if (mouseDist < 160) {
-        const push = (1 - mouseDist / 160) * 1.5;
-        this.distance += push;
-      }
-    }
-
-    draw(ctx, centerX, centerY) {
-      const x = centerX + Math.cos(this.angle) * this.distance;
-      const y = centerY + Math.sin(this.angle) * this.distance;
-      const currentSize = this.size * (1 + Math.sin(this.sparklePhase) * 0.25);
-
-      ctx.save();
-      ctx.globalAlpha = MathUtils.clamp(this.alpha, 0, 1);
-      ctx.fillStyle = this.color;
-      ctx.shadowColor = PALETTE.goldGlow;
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.arc(x, y, Math.max(0.5, currentSize), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
+  for (let i = 0; i < 15; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 6;
+    state.sparkles.push({
+      x: canvasX,
+      y: canvasY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: 3 + Math.random() * 6,
+      life: 1,
+      decay: 0.018 + Math.random() * 0.02,
+      color: PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)]
+    });
   }
-
-  // 2. Floating Wind-Drifting Petals (Outside the Pookalam)
-  class FloatingPetal {
-    constructor(canvasWidth, canvasHeight) {
-      this.w = canvasWidth;
-      this.h = canvasHeight;
-      this.reset(true);
-    }
-
-    reset(initial = false) {
-      this.x = initial ? Math.random() * this.w : (Math.random() > 0.5 ? -40 : this.w + 40);
-      this.y = Math.random() * this.h;
-      this.vx = (Math.random() * 0.8 + 0.3) * (Math.random() > 0.3 ? 1 : -1);
-      this.vy = Math.random() * 0.6 + 0.2;
-      this.rotation = Math.random() * Math.PI * 2;
-      this.vRot = (Math.random() * 0.02 - 0.01);
-      this.scale = Math.random() * 0.5 + 0.6;
-      this.wobble = Math.random() * Math.PI * 2;
-      this.wobbleSpeed = Math.random() * 0.04 + 0.02;
-      this.alpha = Math.random() * 0.4 + 0.45;
-      
-      const colors = [
-        { c1: PALETTE.marigoldYellow, c2: PALETTE.turmericGold },
-        { c1: PALETTE.vermilionOrange, c2: PALETTE.marigoldYellow },
-        { c1: PALETTE.jasmineWhite, c2: PALETTE.creamWhite },
-        { c1: PALETTE.lotusPink, c2: PALETTE.rubyRose }
-      ];
-      this.colorPair = colors[Math.floor(Math.random() * colors.length)];
-    }
-
-    update(width, height) {
-      this.w = width;
-      this.h = height;
-      this.x += this.vx + Math.sin(this.wobble) * 0.4;
-      this.y += this.vy;
-      this.rotation += this.vRot;
-      this.wobble += this.wobbleSpeed;
-
-      // Wrap around screen boundaries smoothly
-      if (this.y > this.h + 50) this.y = -50;
-      if (this.x > this.w + 60) this.x = -60;
-      if (this.x < -60) this.x = this.w + 60;
-    }
-
-    draw(ctx) {
-      const tumbleScaleY = Math.sin(this.wobble); // 3D-like rocking
-      ctx.save();
-      ctx.translate(this.x, this.y);
-      ctx.rotate(this.rotation);
-      ctx.scale(this.scale, this.scale * Math.abs(tumbleScaleY) * 0.8 + 0.2);
-      ctx.globalAlpha = this.alpha;
-
-      const grad = ctx.createLinearGradient(0, -16, 0, 16);
-      grad.addColorStop(0, this.colorPair.c1);
-      grad.addColorStop(1, this.colorPair.c2);
-
-      ctx.fillStyle = grad;
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-      ctx.shadowBlur = 6;
-      
-      ctx.beginPath();
-      ctx.moveTo(0, -18);
-      ctx.bezierCurveTo(12, -10, 14, 10, 0, 18);
-      ctx.bezierCurveTo(-14, 10, -12, -10, 0, -18);
-      ctx.fill();
-
-      // Delicate central vein
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(0, -16);
-      ctx.lineTo(0, 14);
-      ctx.stroke();
-
-      ctx.restore();
-    }
-  }
-
-  // 3. Dynamic Click Burst Particles (Golden Fireworks on Click)
-  class BurstParticle {
-    constructor() {
-      this.active = false;
-      this.x = 0;
-      this.y = 0;
-      this.vx = 0;
-      this.vy = 0;
-      this.size = 0;
-      this.alpha = 0;
-      this.color = PALETTE.pureGold;
-      this.decay = 0.02;
-    }
-
-    spawn(x, y, color) {
-      this.active = true;
-      this.x = x;
-      this.y = y;
-      const angle = Math.random() * Math.PI * 2;
-      const speed = Math.random() * 7.5 + 2.0;
-      this.vx = Math.cos(angle) * speed;
-      this.vy = Math.sin(angle) * speed;
-      this.size = Math.random() * 3.5 + 1.5;
-      this.alpha = 1.0;
-      this.color = color || (Math.random() > 0.4 ? PALETTE.pureGold : PALETTE.vermilionOrange);
-      this.decay = Math.random() * 0.025 + 0.015;
-    }
-
-    update() {
-      if (!this.active) return;
-      this.x += this.vx;
-      this.y += this.vy;
-      this.vx *= 0.94; // Air resistance
-      this.vy *= 0.94;
-      this.vy += 0.08; // Subtle gravity
-      this.alpha -= this.decay;
-      if (this.alpha <= 0) {
-        this.active = false;
-      }
-    }
-
-    draw(ctx) {
-      if (!this.active) return;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, this.alpha);
-      ctx.fillStyle = this.color;
-      ctx.shadowColor = PALETTE.goldGlow;
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, Math.max(0.2, this.size * this.alpha), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // 4. Interactive Shockwave Ripple
-  class ShockwaveRipple {
-    constructor() {
-      this.active = false;
-      this.centerX = 0;
-      this.centerY = 0;
-      this.radius = 0;
-      this.maxRadius = 0;
-      this.speed = 0;
-      this.strength = 0;
-    }
-
-    spawn(cx, cy, maxR) {
-      this.active = true;
-      this.centerX = cx;
-      this.centerY = cy;
-      this.radius = 0;
-      this.maxRadius = maxR;
-      this.speed = maxR * 0.035;
-      this.strength = 1.0;
-    }
-
-    update() {
-      if (!this.active) return;
-      this.radius += this.speed;
-      this.strength = 1 - (this.radius / this.maxRadius);
-      if (this.radius >= this.maxRadius || this.strength <= 0) {
-        this.active = false;
-      }
-    }
-
-    getDisplacementAt(dist) {
-      if (!this.active) return 0;
-      const delta = Math.abs(dist - this.radius);
-      const waveWidth = 45;
-      if (delta < waveWidth) {
-        const factor = Math.cos((delta / waveWidth) * (Math.PI / 2));
-        return factor * this.strength * 0.12;
-      }
-      return 0;
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // PROCEDURAL FLOWER & PETAL DRAWING ENGINE
-  // --------------------------------------------------------------------------
-  class FlowerRenderer {
-    /**
-     * Radial Symmetry Transformation Runner
-     */
-    static drawRadial(ctx, count, rotationOffset, drawFn) {
-      const step = (Math.PI * 2) / count;
-      for (let i = 0; i < count; i++) {
-        ctx.save();
-        ctx.rotate(rotationOffset + i * step);
-        drawFn(i, step);
-        ctx.restore();
-      }
-    }
-
-    /**
-     * Layer 1: Sacred Center (Sanctum Nucleus & Diya Flame Aura)
-     */
-    static drawSacredCenter(ctx, radius, bloomProgress, time) {
-      if (bloomProgress <= 0) return;
-      ctx.save();
-      const currentR = radius * MathUtils.easeOutBack(bloomProgress);
-
-      // Deep golden background glow
-      const bgGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, currentR * 1.8);
-      bgGlow.addColorStop(0, 'rgba(255, 215, 0, 0.45)');
-      bgGlow.addColorStop(0.4, 'rgba(255, 152, 0, 0.25)');
-      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = bgGlow;
-      ctx.beginPath();
-      ctx.arc(0, 0, currentR * 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Outer delicate 16-micro-petal Thumba ring (Rotating slowly clockwise)
-      ctx.save();
-      ctx.rotate(time * 0.3);
-      this.drawRadial(ctx, 16, 0, (i) => {
-        const pGrad = ctx.createLinearGradient(0, 0, 0, -currentR * 0.95);
-        pGrad.addColorStop(0, PALETTE.jasmineWhite);
-        pGrad.addColorStop(0.6, PALETTE.creamWhite);
-        pGrad.addColorStop(1, PALETTE.goldGlow);
-
-        ctx.fillStyle = pGrad;
-        ctx.shadowColor = PALETTE.shadowColor;
-        ctx.shadowBlur = 4;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(currentR * 0.18, -currentR * 0.4, currentR * 0.18, -currentR * 0.8, 0, -currentR * 0.95);
-        ctx.bezierCurveTo(-currentR * 0.18, -currentR * 0.8, -currentR * 0.18, -currentR * 0.4, 0, 0);
-        ctx.fill();
-      });
-      ctx.restore();
-
-      // Inner 8-petal golden core (Rotating counter-clockwise)
-      ctx.save();
-      ctx.rotate(-time * 0.45);
-      this.drawRadial(ctx, 8, 0, (i) => {
-        const coreGrad = ctx.createLinearGradient(0, 0, 0, -currentR * 0.65);
-        coreGrad.addColorStop(0, PALETTE.crimsonRed);
-        coreGrad.addColorStop(0.5, PALETTE.vermilionOrange);
-        coreGrad.addColorStop(1, PALETTE.marigoldYellow);
-
-        ctx.fillStyle = coreGrad;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(currentR * 0.22, -currentR * 0.25, currentR * 0.22, -currentR * 0.55, 0, -currentR * 0.65);
-        ctx.bezierCurveTo(-currentR * 0.22, -currentR * 0.55, -currentR * 0.22, -currentR * 0.25, 0, 0);
-        ctx.fill();
-      });
-      ctx.restore();
-
-      // Central Golden Stamen Nucleus / Diya Spark
-      const stamenGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, currentR * 0.32);
-      stamenGrad.addColorStop(0, '#FFFFFF');
-      stamenGrad.addColorStop(0.3, PALETTE.pureGold);
-      stamenGrad.addColorStop(0.8, PALETTE.amberGold);
-      stamenGrad.addColorStop(1, PALETTE.vermilionOrange);
-
-      ctx.fillStyle = stamenGrad;
-      ctx.shadowColor = PALETTE.pureGold;
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.arc(0, 0, currentR * 0.32, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Micro Stamen Beaded Ring
-      const beadCount = 12;
-      const beadStep = (Math.PI * 2) / beadCount;
-      ctx.fillStyle = PALETTE.jasmineWhite;
-      for (let b = 0; b < beadCount; b++) {
-        const bx = Math.cos(b * beadStep + time * 0.2) * (currentR * 0.24);
-        const by = Math.sin(b * beadStep + time * 0.2) * (currentR * 0.24);
-        ctx.beginPath();
-        ctx.arc(bx, by, Math.max(0.8, currentR * 0.04), 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.restore();
-    }
-
-    /**
-     * Layer 2: Lotus Bloom (12 Grand Lotus Petals with Rich Depth Shading)
-     */
-    static drawLotusBloom(ctx, radius, length, bloomProgress, breathScale, time, rippleOffset) {
-      if (bloomProgress <= 0) return;
-      ctx.save();
-      const scale = MathUtils.easeOutBack(bloomProgress) * (breathScale + rippleOffset);
-      ctx.scale(scale, scale);
-
-      const petalCount = 12;
-      const rot = Math.sin(time * 0.15) * 0.025; // Gentle oscillation
-
-      this.drawRadial(ctx, petalCount, rot, (i) => {
-        const petalLen = length;
-        const petalW = length * 0.42;
-
-        // Realistic layered drop shadow
-        ctx.shadowColor = 'rgba(12, 4, 2, 0.55)';
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetY = 6;
-
-        // Outer Petal Gradient: Crimson -> Vermilion -> Marigold Gold
-        const lotusGrad = ctx.createLinearGradient(0, 0, 0, -petalLen);
-        lotusGrad.addColorStop(0, PALETTE.deepRed);
-        lotusGrad.addColorStop(0.35, PALETTE.crimsonRed);
-        lotusGrad.addColorStop(0.7, PALETTE.vermilionOrange);
-        lotusGrad.addColorStop(0.92, PALETTE.marigoldYellow);
-        lotusGrad.addColorStop(1, PALETTE.goldGlow);
-
-        ctx.fillStyle = lotusGrad;
-
-        // Procedural Bézier Lotus Contour with graceful tip point
-        ctx.beginPath();
-        ctx.moveTo(0, -radius * 0.2);
-        ctx.bezierCurveTo(petalW * 0.65, -petalLen * 0.25, petalW * 1.1, -petalLen * 0.72, 0, -petalLen);
-        ctx.bezierCurveTo(-petalW * 1.1, -petalLen * 0.72, -petalW * 0.65, -petalLen * 0.25, 0, -radius * 0.2);
-        ctx.closePath();
-        ctx.fill();
-
-        // Inner Petal Highlights & Shading (Adds 3D relief)
-        ctx.shadowColor = 'transparent';
-        const innerGrad = ctx.createLinearGradient(0, -radius * 0.3, 0, -petalLen * 0.85);
-        innerGrad.addColorStop(0, 'rgba(255, 235, 59, 0.15)');
-        innerGrad.addColorStop(0.6, 'rgba(255, 255, 255, 0.4)');
-        innerGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-
-        ctx.fillStyle = innerGrad;
-        ctx.beginPath();
-        ctx.moveTo(0, -radius * 0.3);
-        ctx.bezierCurveTo(petalW * 0.35, -petalLen * 0.3, petalW * 0.5, -petalLen * 0.7, 0, -petalLen * 0.85);
-        ctx.bezierCurveTo(-petalW * 0.5, -petalLen * 0.7, -petalW * 0.35, -petalLen * 0.3, 0, -radius * 0.3);
-        ctx.fill();
-
-        // Central Petal Midrib Vein
-        ctx.strokeStyle = 'rgba(255, 249, 196, 0.75)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(0, -radius * 0.25);
-        ctx.lineTo(0, -petalLen * 0.94);
-        ctx.stroke();
-
-        // Lateral delicate secondary veins
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.lineWidth = 0.8;
-        const vSteps = 4;
-        for (let v = 1; v <= vSteps; v++) {
-          const vy = -petalLen * (0.25 + v * 0.14);
-          const vw = petalW * (0.35 + v * 0.08);
-          ctx.beginPath();
-          ctx.moveTo(0, vy);
-          ctx.quadraticCurveTo(vw * 0.45, vy - 10, vw * 0.8, vy - 4);
-          ctx.moveTo(0, vy);
-          ctx.quadraticCurveTo(-vw * 0.45, vy - 10, -vw * 0.8, vy - 4);
-          ctx.stroke();
-        }
-      });
-
-      ctx.restore();
-    }
-
-    /**
-     * Layer 3: Flower Ring (24 Multi-Petaled Flower Rosettes with Controlled Variation)
-     */
-    static drawFlowerRing(ctx, ringRadius, flowerRadius, bloomProgress, breathScale, time, rippleOffset) {
-      if (bloomProgress <= 0) return;
-      ctx.save();
-      const scale = MathUtils.easeOutBack(bloomProgress) * (breathScale + rippleOffset);
-      ctx.scale(scale, scale);
-
-      const count = 24;
-      const rot = -time * 0.05; // Slow counter-clockwise rotation
-
-      // 4 Traditional Colorways
-      const colorways = [
-        { outer: PALETTE.creamWhite, mid: PALETTE.jasmineWhite, center: PALETTE.marigoldYellow, rim: '#E0E0E0' },
-        { outer: PALETTE.turmericGold, mid: PALETTE.marigoldYellow, center: PALETTE.deepOrange, rim: '#FFA000' },
-        { outer: PALETTE.vermilionOrange, mid: PALETTE.deepOrange, center: PALETTE.deepRed, rim: '#BF360C' },
-        { outer: PALETTE.lotusPink, mid: PALETTE.vibrantPink, center: PALETTE.magenta, rim: '#880E4F' }
-      ];
-
-      this.drawRadial(ctx, count, rot, (i) => {
-        const theme = colorways[i % colorways.length];
-        // Controlled deterministic natural variations
-        const jitterScale = 1.0 + (MathUtils.hash(i) - 0.5) * 0.14;
-        const jitterRot = (MathUtils.hash(i * 3) - 0.5) * 0.25;
-        const fR = flowerRadius * jitterScale;
-
-        ctx.save();
-        ctx.translate(0, -ringRadius);
-        ctx.rotate(jitterRot);
-
-        // Flower drop shadow
-        ctx.shadowColor = PALETTE.shadowColor;
-        ctx.shadowBlur = 8;
-        ctx.shadowOffsetY = 3;
-
-        // 6-Petal Rosette Formation
-        const petals = 6;
-        for (let p = 0; p < petals; p++) {
-          const pAngle = (p * Math.PI * 2) / petals;
-          ctx.save();
-          ctx.rotate(pAngle);
-
-          // Outer Petal Segment
-          const pGrad = ctx.createRadialGradient(0, -fR * 0.5, 0, 0, -fR * 0.5, fR * 0.6);
-          pGrad.addColorStop(0, theme.mid);
-          pGrad.addColorStop(0.75, theme.outer);
-          pGrad.addColorStop(1, theme.rim);
-
-          ctx.fillStyle = pGrad;
-          ctx.beginPath();
-          ctx.ellipse(0, -fR * 0.55, fR * 0.38, fR * 0.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Petal edge definition
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-          ctx.lineWidth = 0.6;
-          ctx.stroke();
-
-          ctx.restore();
-        }
-
-        // Inner Rosette Layer (Offset by 30 degrees for fullness)
-        for (let p = 0; p < petals; p++) {
-          const pAngle = (p * Math.PI * 2) / petals + (Math.PI / petals);
-          ctx.save();
-          ctx.rotate(pAngle);
-
-          ctx.fillStyle = theme.mid;
-          ctx.beginPath();
-          ctx.ellipse(0, -fR * 0.32, fR * 0.24, fR * 0.34, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // Center Stamen Bead
-        ctx.shadowBlur = 0;
-        const cGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, fR * 0.28);
-        cGrad.addColorStop(0, PALETTE.sparkleWhite);
-        cGrad.addColorStop(0.5, theme.center);
-        cGrad.addColorStop(1, PALETTE.deepRed);
-
-        ctx.fillStyle = cGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, fR * 0.28, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      });
-
-      ctx.restore();
-    }
-
-    /**
-     * Layer 4: Kerala-Inspired Leaf & Vine Motif Ring
-     */
-    static drawKeralaLeafRing(ctx, ringRadius, leafLength, bloomProgress, breathScale, time, rippleOffset) {
-      if (bloomProgress <= 0) return;
-      ctx.save();
-      const scale = MathUtils.easeOutBack(bloomProgress) * (breathScale + rippleOffset);
-      ctx.scale(scale, scale);
-
-      const count = 24;
-      const rot = time * 0.03; // Gentle clockwise motion
-
-      this.drawRadial(ctx, count, rot, (i) => {
-        const lL = leafLength;
-        const lW = leafLength * 0.36;
-
-        ctx.save();
-        ctx.translate(0, -ringRadius);
-
-        // Draw Left & Right Symmetrical Mango/Neem Leaf Arcs
-        [-1, 1].forEach((side) => {
-          ctx.save();
-          ctx.scale(side, 1);
-          ctx.rotate(0.32);
-
-          // Cast shadow for lush layered realism
-          ctx.shadowColor = 'rgba(5, 20, 5, 0.4)';
-          ctx.shadowBlur = 7;
-          ctx.shadowOffsetY = 3;
-
-          // Fresh green gradient
-          const leafGrad = ctx.createLinearGradient(0, 0, lW, -lL);
-          leafGrad.addColorStop(0, PALETTE.deepGreen);
-          leafGrad.addColorStop(0.45, PALETTE.forestGreen);
-          leafGrad.addColorStop(0.85, PALETTE.freshGreen);
-          leafGrad.addColorStop(1, '#C8E6C9');
-
-          ctx.fillStyle = leafGrad;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.bezierCurveTo(lW * 0.9, -lL * 0.25, lW * 0.8, -lL * 0.75, 0, -lL);
-          ctx.bezierCurveTo(-lW * 0.2, -lL * 0.7, -lW * 0.1, -lL * 0.25, 0, 0);
-          ctx.closePath();
-          ctx.fill();
-
-          // Leaf Midrib Vein
-          ctx.shadowColor = 'transparent';
-          ctx.strokeStyle = '#A5D6A7';
-          ctx.lineWidth = 1.0;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(lW * 0.15, -lL * 0.5, 0, -lL);
-          ctx.stroke();
-
-          // Side lateral veinlets
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-          ctx.lineWidth = 0.6;
-          for (let v = 1; v <= 3; v++) {
-            const vy = -lL * (0.2 + v * 0.2);
-            ctx.beginPath();
-            ctx.moveTo(0, vy);
-            ctx.lineTo(lW * 0.45, vy - 6);
-            ctx.stroke();
-          }
-
-          ctx.restore();
-        });
-
-        // Golden Teardrop Bud Nestled at the base of the leaf pair
-        const budGrad = ctx.createRadialGradient(0, -lL * 0.35, 0, 0, -lL * 0.35, lL * 0.2);
-        budGrad.addColorStop(0, PALETTE.sparkleWhite);
-        budGrad.addColorStop(0.4, PALETTE.pureGold);
-        budGrad.addColorStop(1, PALETTE.vermilionOrange);
-
-        ctx.fillStyle = budGrad;
-        ctx.beginPath();
-        ctx.moveTo(0, -lL * 0.55);
-        ctx.bezierCurveTo(lL * 0.15, -lL * 0.45, lL * 0.12, -lL * 0.25, 0, -lL * 0.2);
-        ctx.bezierCurveTo(-lL * 0.12, -lL * 0.25, -lL * 0.15, -lL * 0.45, 0, -lL * 0.55);
-        ctx.fill();
-
-        ctx.restore();
-      });
-
-      ctx.restore();
-    }
-
-    /**
-     * Layer 5: Grand Outer Floral Petals (32 Ornate Palmettes with Scalloped Contours)
-     */
-    static drawOuterPalmettes(ctx, ringRadius, petalLength, bloomProgress, breathScale, time, rippleOffset) {
-      if (bloomProgress <= 0) return;
-      ctx.save();
-      const scale = MathUtils.easeOutBack(bloomProgress) * (breathScale + rippleOffset);
-      ctx.scale(scale, scale);
-
-      const count = 32;
-      const rot = Math.cos(time * 0.1) * 0.015;
-
-      this.drawRadial(ctx, count, rot, (i) => {
-        const pL = petalLength;
-        const pW = petalLength * 0.38;
-
-        ctx.save();
-        ctx.translate(0, -ringRadius);
-
-        // Deep rich drop shadow
-        ctx.shadowColor = PALETTE.shadowColor;
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 5;
-
-        // Multi-tier gradient fill: Crimson -> Vermilion -> Marigold -> Amber
-        const palmetteGrad = ctx.createLinearGradient(0, 0, 0, -pL);
-        palmetteGrad.addColorStop(0, PALETTE.deepRed);
-        palmetteGrad.addColorStop(0.3, PALETTE.crimsonRed);
-        palmetteGrad.addColorStop(0.65, PALETTE.vermilionOrange);
-        palmetteGrad.addColorStop(0.9, PALETTE.marigoldYellow);
-        palmetteGrad.addColorStop(1, PALETTE.goldGlow);
-
-        ctx.fillStyle = palmetteGrad;
-
-        // Composite sculpted Palmette shape with outer notches & flared crown
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(pW * 0.6, -pL * 0.2, pW * 0.85, -pL * 0.45, pW * 0.55, -pL * 0.65);
-        ctx.bezierCurveTo(pW * 0.9, -pL * 0.75, pW * 0.75, -pL * 0.92, 0, -pL);
-        ctx.bezierCurveTo(-pW * 0.75, -pL * 0.92, -pW * 0.9, -pL * 0.75, -pW * 0.55, -pL * 0.65);
-        ctx.bezierCurveTo(-pW * 0.85, -pL * 0.45, -pW * 0.6, -pL * 0.2, 0, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        // Perimeter micro-pollen bead chain
-        ctx.shadowColor = 'transparent';
-        const beadCount = 9;
-        ctx.fillStyle = PALETTE.jasmineWhite;
-        for (let b = 1; b <= beadCount; b++) {
-          const t = b / (beadCount + 1);
-          const by = -pL * t;
-          const bx = Math.sin(t * Math.PI) * (pW * 0.52);
-          
-          ctx.beginPath();
-          ctx.arc(bx, by, Math.max(0.6, pL * 0.016), 0, Math.PI * 2);
-          ctx.arc(-bx, by, Math.max(0.6, pL * 0.016), 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Embedded Golden Floret Medallion in petal core
-        const mGrad = ctx.createRadialGradient(0, -pL * 0.45, 0, 0, -pL * 0.45, pL * 0.16);
-        mGrad.addColorStop(0, PALETTE.sparkleWhite);
-        mGrad.addColorStop(0.5, PALETTE.pureGold);
-        mGrad.addColorStop(1, PALETTE.deepOrange);
-
-        ctx.fillStyle = mGrad;
-        ctx.beginPath();
-        ctx.arc(0, -pL * 0.45, pL * 0.16, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Central Spine Highlight
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(0, -pL * 0.15);
-        ctx.lineTo(0, -pL * 0.95);
-        ctx.stroke();
-
-        ctx.restore();
-      });
-
-      ctx.restore();
-    }
-
-    /**
-     * Layer 6: Grand Floral Garland Border (Continuous Woven Floral Perimeter)
-     */
-    static drawGarlandBorder(ctx, borderRadius, thickness, bloomProgress, breathScale, time, rippleOffset) {
-      if (bloomProgress <= 0) return;
-      ctx.save();
-      const scale = MathUtils.easeOutBack(bloomProgress) * (breathScale + rippleOffset);
-      ctx.scale(scale, scale);
-
-      const segmentCount = 96; // Dense procedural flower and petal elements
-      const colorSequence = [
-        PALETTE.jasmineWhite,
-        PALETTE.turmericGold,
-        PALETTE.marigoldYellow,
-        PALETTE.vermilionOrange,
-        PALETTE.deepRed,
-        PALETTE.forestGreen
-      ];
-
-      // Outer boundary dark framing ring
-      ctx.strokeStyle = 'rgba(18, 7, 4, 0.4)';
-      ctx.lineWidth = thickness * 1.15;
-      ctx.beginPath();
-      ctx.arc(0, 0, borderRadius, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Garland Petal Chain (Woven overlapping elements)
-      this.drawRadial(ctx, segmentCount, 0, (i) => {
-        const color = colorSequence[i % colorSequence.length];
-        const nextColor = colorSequence[(i + 1) % colorSequence.length];
-        const wave = Math.sin(i * 0.5 + time * 0.4) * (thickness * 0.15);
-        const y = -borderRadius + wave;
-        const petalW = thickness * 0.6;
-        const petalH = thickness * 0.85;
-
-        ctx.save();
-        ctx.translate(0, y);
-        ctx.rotate(0.25); // Angular woven lay
-
-        // Petal Gradient
-        const pGrad = ctx.createLinearGradient(0, -petalH * 0.5, 0, petalH * 0.5);
-        pGrad.addColorStop(0, PALETTE.sparkleWhite);
-        pGrad.addColorStop(0.3, color);
-        pGrad.addColorStop(1, nextColor);
-
-        ctx.fillStyle = pGrad;
-        ctx.shadowColor = PALETTE.shadowColor;
-        ctx.shadowBlur = 4;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, petalW * 0.48, petalH * 0.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Edge highlight
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = 0.6;
-        ctx.stroke();
-
-        ctx.restore();
-      });
-
-      // Outer Scalloped Lace Edge
-      const scallopCount = 48;
-      ctx.fillStyle = PALETTE.jasmineWhite;
-      ctx.shadowColor = PALETTE.goldGlow;
-      ctx.shadowBlur = 6;
-      this.drawRadial(ctx, scallopCount, 0, (i) => {
-        ctx.beginPath();
-        ctx.arc(0, -borderRadius - thickness * 0.42, thickness * 0.14, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.restore();
-    }
-
-    /**
-     * Atmospheric Festival Light Sweep (Golden Sheen Wave)
-     */
-    static drawLightSweep(ctx, maxRadius, sweepProgress) {
-      if (sweepProgress <= 0 || sweepProgress >= 1) return;
-      ctx.save();
-      const sweepPos = MathUtils.lerp(-maxRadius * 1.5, maxRadius * 1.5, sweepProgress);
-      const sweepWidth = maxRadius * 0.65;
-
-      const grad = ctx.createLinearGradient(
-        sweepPos - sweepWidth, sweepPos - sweepWidth,
-        sweepPos + sweepWidth, sweepPos + sweepWidth
-      );
-      grad.addColorStop(0, 'rgba(255, 215, 0, 0)');
-      grad.addColorStop(0.5, 'rgba(255, 235, 59, 0.12)');
-      grad.addColorStop(1, 'rgba(255, 215, 0, 0)');
-
-      ctx.fillStyle = grad;
-      ctx.globalCompositeOperation = 'screen';
-      ctx.beginPath();
-      ctx.arc(0, 0, maxRadius * 1.05, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // MAIN APPLICATION ORCHESTRATOR
-  // --------------------------------------------------------------------------
-  class PookalamApp {
-    constructor() {
-      this.canvas = document.getElementById('pookalamCanvas');
-      this.ctx = this.canvas.getContext('2d', { alpha: false });
-      
-      // Systems & State
-      this.audio = new AudioEngine();
-      this.width = 0;
-      this.height = 0;
-      this.dpr = 1;
-      this.centerX = 0;
-      this.centerY = 0;
-      this.maxRadius = 0;
-
-      // Animation Timeline
-      this.startTime = performance.now();
-      this.lastTime = performance.now();
-      this.elapsed = 0;
-      this.bloomTime = 0;
-      this.isBlooming = true;
-      this.bloomDuration = 8.5; // Seconds for full grand unfurl
-      this.titleShown = false;
-
-      // Mouse & Interactive Physics
-      this.mouse = { x: -1000, y: -1000, active: false, targetDist: 9999, angle: 0 };
-      this.lightSweepTimer = 0;
-      this.lightSweepDuration = 2.4;
-      this.lightSweepInterval = 7.5; // Frequency of festival light sweeps
-
-      // Pre-allocated Particle & Entity Pools
-      this.pollenParticles = [];
-      this.floatingPetals = [];
-      this.burstParticles = [];
-      this.ripples = [];
-
-      // UI Elements
-      this.btnSound = document.getElementById('btnSound');
-      this.btnReplay = document.getElementById('btnReplay');
-      this.btnSnapshot = document.getElementById('btnSnapshot');
-      this.btnFullscreen = document.getElementById('btnFullscreen');
-      this.interactionHint = document.getElementById('interactionHint');
-      this.completionTitle = document.getElementById('completionTitle');
-
-      this.init();
-    }
-
-    init() {
-      this.setupCanvas();
-      this.initEntities();
-      this.bindEvents();
-      
-      // Start Render Loop
-      requestAnimationFrame(this.render.bind(this));
-    }
-
-    setupCanvas() {
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2.5); // Cap for optimal 4K 60FPS
-      this.width = window.innerWidth;
-      this.height = window.innerHeight;
-
-      this.canvas.width = Math.floor(this.width * this.dpr);
-      this.canvas.height = Math.floor(this.height * this.dpr);
-      this.canvas.style.width = `${this.width}px`;
-      this.canvas.style.height = `${this.height}px`;
-
-      this.ctx.scale(this.dpr, this.dpr);
-
-      this.centerX = this.width / 2;
-      this.centerY = this.height / 2;
-      // Fit comfortably with breathing room on all screen ratios
-      this.maxRadius = Math.min(this.width, this.height) * 0.43;
-    }
-
-    initEntities() {
-      // 1. Pollen Particles Pool (80 particles)
-      this.pollenParticles = [];
-      for (let i = 0; i < 80; i++) {
-        this.pollenParticles.push(new PollenParticle(this.maxRadius));
-      }
-
-      // 2. Floating Wind-Drifting Petals (32 petals)
-      this.floatingPetals = [];
-      for (let i = 0; i < 32; i++) {
-        this.floatingPetals.push(new FloatingPetal(this.width, this.height));
-      }
-
-      // 3. Dynamic Click Burst Particles (Pre-allocated pool of 60)
-      this.burstParticles = [];
-      for (let i = 0; i < 60; i++) {
-        this.burstParticles.push(new BurstParticle());
-      }
-
-      // 4. Shockwave Ripples (Pool of 4)
-      this.ripples = [];
-      for (let i = 0; i < 4; i++) {
-        this.ripples.push(new ShockwaveRipple());
-      }
-    }
-
-    bindEvents() {
-      window.addEventListener('resize', () => {
-        this.setupCanvas();
-      });
-
-      // Mouse & Touch Tracking
-      const handlePointerMove = (e) => {
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        
-        this.mouse.x = clientX;
-        this.mouse.y = clientY;
-        this.mouse.active = true;
-
-        const dx = this.mouse.x - this.centerX;
-        const dy = this.mouse.y - this.centerY;
-        this.mouse.targetDist = Math.sqrt(dx * dx + dy * dy);
-        this.mouse.angle = Math.atan2(dy, dx);
-
-        // Dismiss interaction hint on first genuine interaction
-        if (this.interactionHint && !this.interactionHint.classList.contains('fade-out')) {
-          this.interactionHint.classList.add('fade-out');
-        }
-      };
-
-      window.addEventListener('mousemove', handlePointerMove);
-      window.addEventListener('touchmove', handlePointerMove, { passive: true });
-
-      // Click / Tap Interactions
-      const handlePointerDown = (e) => {
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        this.triggerInteraction(clientX, clientY);
-      };
-
-      this.canvas.addEventListener('click', handlePointerDown);
-      this.canvas.addEventListener('touchstart', handlePointerDown, { passive: true });
-
-      // Action Button: Sound Toggle
-      if (this.btnSound) {
-        this.btnSound.addEventListener('click', () => {
-          const active = this.audio.toggle();
-          this.btnSound.classList.toggle('active', active);
-        });
-      }
-
-      // Action Button: Replay Bloom
-      if (this.btnReplay) {
-        this.btnReplay.addEventListener('click', () => {
-          this.replayBloom();
-        });
-      }
-
-      // Action Button: Snapshot High-Res PNG
-      if (this.btnSnapshot) {
-        this.btnSnapshot.addEventListener('click', () => {
-          this.saveSnapshot();
-        });
-      }
-
-      // Action Button: Fullscreen Toggle
-      if (this.btnFullscreen) {
-        this.btnFullscreen.addEventListener('click', () => {
-          this.toggleFullscreen();
-        });
-      }
-    }
-
-    triggerInteraction(x, y) {
-      // 1. Spawn Golden Burst Sparks
-      const burstCount = 35;
-      let spawned = 0;
-      for (let p of this.burstParticles) {
-        if (!p.active) {
-          p.spawn(x, y);
-          spawned++;
-          if (spawned >= burstCount) break;
-        }
-      }
-
-      // 2. Trigger Outward Shockwave Ripple
-      for (let r of this.ripples) {
-        if (!r.active) {
-          r.spawn(this.centerX, this.centerY, this.maxRadius * 1.15);
-          break;
-        }
-      }
-
-      // 3. Audio Chime
-      this.audio.playChime(1100 + Math.random() * 400);
-
-      // Dismiss hint
-      if (this.interactionHint && !this.interactionHint.classList.contains('fade-out')) {
-        this.interactionHint.classList.add('fade-out');
-      }
-    }
-
-    replayBloom() {
-      this.startTime = performance.now();
-      this.bloomTime = 0;
-      this.isBlooming = true;
-      this.titleShown = false;
-      if (this.completionTitle) {
-        this.completionTitle.classList.remove('visible');
-      }
-      this.audio.playChime(784); // G5 chime
-    }
-
-    saveSnapshot() {
-      try {
-        const link = document.createElement('a');
-        link.download = `ONAM_BLOOM_Pookalam_${Date.now()}.png`;
-        link.href = this.canvas.toDataURL('image/png', 1.0);
-        link.click();
-      } catch (e) {
-        console.error('Snapshot capture error', e);
-      }
-    }
-
-    toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-        this.btnFullscreen.querySelector('.fs-enter')?.classList.add('hide');
-        this.btnFullscreen.querySelector('.fs-exit')?.classList.remove('hide');
-      } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-          this.btnFullscreen.querySelector('.fs-enter')?.classList.remove('hide');
-          this.btnFullscreen.querySelector('.fs-exit')?.classList.add('hide');
-        }
-      }
-    }
-
-    /**
-     * Main Animation & Render Loop (Target: 60 FPS)
-     */
-    render(now) {
-      const dt = Math.min((now - this.lastTime) / 1000, 0.1);
-      this.lastTime = now;
-      this.elapsed = (now - this.startTime) / 1000;
-      this.bloomTime += dt;
-
-      // ----------------------------------------------------------------------
-      // 1. UPDATE TIMELINE & SEQUENTIAL BLOOM PROGRESS
-      // ----------------------------------------------------------------------
-      // Sequential Layer Timings (0.0 to 8.5s)
-      const p1 = MathUtils.clamp((this.bloomTime - 0.0) / 1.6, 0, 1);  // Sacred Center
-      const p2 = MathUtils.clamp((this.bloomTime - 1.1) / 1.7, 0, 1);  // Lotus Bloom
-      const p3 = MathUtils.clamp((this.bloomTime - 2.3) / 1.8, 0, 1);  // Flower Ring
-      const p4 = MathUtils.clamp((this.bloomTime - 3.6) / 1.9, 0, 1);  // Leaf Motif Ring
-      const p5 = MathUtils.clamp((this.bloomTime - 5.0) / 2.0, 0, 1);  // Outer Palmettes
-      const p6 = MathUtils.clamp((this.bloomTime - 6.3) / 2.0, 0, 1);  // Garland Border
-
-      // Trigger completion title when mandala completes blooming
-      if (p6 >= 0.95 && !this.titleShown) {
-        this.titleShown = true;
-        if (this.completionTitle) {
-          this.completionTitle.classList.add('visible');
-        }
-        this.audio.playChime(1046.5); // High C6 celebratory chime
-      }
-
-      // Harmonic Organic Petal Breathing (Phase delayed per layer)
-      const breathBase = Math.sin(this.elapsed * 1.8);
-      const b2 = 1.0 + breathBase * 0.018;
-      const b3 = 1.0 + Math.sin(this.elapsed * 1.8 + 0.8) * 0.015;
-      const b4 = 1.0 + Math.sin(this.elapsed * 1.8 + 1.6) * 0.012;
-      const b5 = 1.0 + Math.sin(this.elapsed * 1.8 + 2.4) * 0.010;
-      const b6 = 1.0 + Math.sin(this.elapsed * 1.8 + 3.2) * 0.008;
-
-      // Update Shockwave Ripples
-      this.ripples.forEach(r => r.update());
-      const rOffset2 = this.ripples.reduce((acc, r) => acc + r.getDisplacementAt(this.maxRadius * 0.28), 0);
-      const rOffset3 = this.ripples.reduce((acc, r) => acc + r.getDisplacementAt(this.maxRadius * 0.48), 0);
-      const rOffset4 = this.ripples.reduce((acc, r) => acc + r.getDisplacementAt(this.maxRadius * 0.65), 0);
-      const rOffset5 = this.ripples.reduce((acc, r) => acc + r.getDisplacementAt(this.maxRadius * 0.82), 0);
-      const rOffset6 = this.ripples.reduce((acc, r) => acc + r.getDisplacementAt(this.maxRadius * 0.96), 0);
-
-      // Light Sweep Cycle
-      this.lightSweepTimer += dt;
-      let sweepProgress = 0;
-      const sweepCycle = this.lightSweepTimer % this.lightSweepInterval;
-      if (sweepCycle < this.lightSweepDuration) {
-        sweepProgress = sweepCycle / this.lightSweepDuration;
-      }
-
-      // Update Particles
-      this.pollenParticles.forEach(p => p.update(dt, this.mouse.targetDist, this.mouse.angle));
-      this.floatingPetals.forEach(fp => fp.update(this.width, this.height));
-      this.burstParticles.forEach(bp => bp.update());
-
-      // ----------------------------------------------------------------------
-      // 2. CLEAR & DRAW SCENE
-      // ----------------------------------------------------------------------
-      this.ctx.fillStyle = '#090403';
-      this.ctx.fillRect(0, 0, this.width, this.height);
-
-      // Deep Warm Temple Backdrop Glow
-      const bgGlow = this.ctx.createRadialGradient(
-        this.centerX, this.centerY, 0,
-        this.centerX, this.centerY, this.maxRadius * 1.6
-      );
-      bgGlow.addColorStop(0, 'rgba(40, 16, 8, 0.95)');
-      bgGlow.addColorStop(0.4, 'rgba(24, 9, 4, 0.7)');
-      bgGlow.addColorStop(1, 'rgba(9, 4, 3, 0)');
-      this.ctx.fillStyle = bgGlow;
-      this.ctx.fillRect(0, 0, this.width, this.height);
-
-      // Layer 7A: Floating Petals (Ambient drift behind / outside Pookalam)
-      this.floatingPetals.forEach(fp => fp.draw(this.ctx));
-
-      // ----------------------------------------------------------------------
-      // 3. PROCEDURAL POOKALAM MANDALA (Render Center-Outward)
-      // ----------------------------------------------------------------------
-      this.ctx.save();
-      this.ctx.translate(this.centerX, this.centerY);
-
-      // Subtle mouse spotlight reaction
-      if (this.mouse.active && this.mouse.targetDist < this.maxRadius * 1.2) {
-        const spotFactor = 1 - (this.mouse.targetDist / (this.maxRadius * 1.2));
-        const spotX = Math.cos(this.mouse.angle) * Math.min(this.mouse.targetDist * 0.3, 40);
-        const spotY = Math.sin(this.mouse.angle) * Math.min(this.mouse.targetDist * 0.3, 40);
-        
-        const spotGrad = this.ctx.createRadialGradient(spotX, spotY, 0, spotX, spotY, this.maxRadius * 0.9);
-        spotGrad.addColorStop(0, `rgba(255, 235, 59, ${0.12 * spotFactor})`);
-        spotGrad.addColorStop(1, 'rgba(255, 235, 59, 0)');
-        this.ctx.fillStyle = spotGrad;
-        this.ctx.beginPath();
-        this.ctx.arc(0, 0, this.maxRadius * 1.05, 0, Math.PI * 2);
-        this.ctx.fill();
-      }
-
-      // LAYER 6: Grand Floral Garland Border (Radius 0.88 - 0.98)
-      FlowerRenderer.drawGarlandBorder(
-        this.ctx,
-        this.maxRadius * 0.93,
-        this.maxRadius * 0.11,
-        p6,
-        b6,
-        this.elapsed,
-        rOffset6
-      );
-
-      // LAYER 5: Large Outer Floral Palmettes (32 Petals, Radius 0.72)
-      FlowerRenderer.drawOuterPalmettes(
-        this.ctx,
-        this.maxRadius * 0.68,
-        this.maxRadius * 0.26,
-        p5,
-        b5,
-        this.elapsed,
-        rOffset5
-      );
-
-      // LAYER 4: Kerala-Inspired Leaf Motif Ring (Radius 0.52)
-      FlowerRenderer.drawKeralaLeafRing(
-        this.ctx,
-        this.maxRadius * 0.52,
-        this.maxRadius * 0.17,
-        p4,
-        b4,
-        this.elapsed,
-        rOffset4
-      );
-
-      // LAYER 3: Flower Ring (24 Multi-Petal Rosettes, Radius 0.38)
-      FlowerRenderer.drawFlowerRing(
-        this.ctx,
-        this.maxRadius * 0.38,
-        this.maxRadius * 0.08,
-        p3,
-        b3,
-        this.elapsed,
-        rOffset3
-      );
-
-      // LAYER 2: Lotus Bloom (12 Grand Lotus Petals, Radius 0.18 to 0.36)
-      FlowerRenderer.drawLotusBloom(
-        this.ctx,
-        this.maxRadius * 0.14,
-        this.maxRadius * 0.27,
-        p2,
-        b2,
-        this.elapsed,
-        rOffset2
-      );
-
-      // LAYER 1: Sacred Center (Sanctum Nucleus & Diya Spark)
-      FlowerRenderer.drawSacredCenter(
-        this.ctx,
-        this.maxRadius * 0.14,
-        p1,
-        this.elapsed
-      );
-
-      // Atmospheric Festival Light Sweep across flowers
-      FlowerRenderer.drawLightSweep(this.ctx, this.maxRadius, sweepProgress);
-
-      this.ctx.restore();
-
-      // ----------------------------------------------------------------------
-      // 4. PARTICLES & FOREGROUND FX
-      // ----------------------------------------------------------------------
-      // Golden Pollen Particles (Orbiting Center)
-      this.pollenParticles.forEach(p => p.draw(this.ctx, this.centerX, this.centerY));
-
-      // Dynamic Click Burst Particles
-      this.burstParticles.forEach(bp => bp.draw(this.ctx));
-
-      // Continue 60 FPS Loop
-      requestAnimationFrame(this.render.bind(this));
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // LAUNCH ON DOM READY
-  // --------------------------------------------------------------------------
-  window.addEventListener('DOMContentLoaded', () => {
-    new PookalamApp();
+}
+
+// Touch & Pointer Listeners
+if (canvas) {
+  canvas.addEventListener('pointerdown', (e) => {
+    addSparkles(e.clientX, e.clientY);
+    playChime(440 + Math.random() * 440);
   });
 
-})();
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.buttons === 1 || e.pressure > 0 || e.pointerType === 'touch') {
+      addSparkles(e.clientX, e.clientY);
+    }
+  });
+}
+
+// Drawing Helpers
+function drawPetal(targetCtx, length, width, color1, color2, strokeColor = null) {
+  targetCtx.beginPath();
+  targetCtx.moveTo(0, 0);
+  targetCtx.bezierCurveTo(-width / 2, length * 0.35, -width / 2, length * 0.75, 0, length);
+  targetCtx.bezierCurveTo(width / 2, length * 0.75, width / 2, length * 0.35, 0, 0);
+  targetCtx.closePath();
+
+  const grad = targetCtx.createLinearGradient(0, 0, 0, length);
+  grad.addColorStop(0, color1);
+  grad.addColorStop(1, color2);
+  targetCtx.fillStyle = grad;
+  targetCtx.fill();
+
+  if (strokeColor) {
+    targetCtx.strokeStyle = strokeColor;
+    targetCtx.lineWidth = 1.2;
+    targetCtx.stroke();
+  }
+
+  // Center vein
+  targetCtx.beginPath();
+  targetCtx.moveTo(0, length * 0.1);
+  targetCtx.lineTo(0, length * 0.85);
+  targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  targetCtx.lineWidth = 1;
+  targetCtx.stroke();
+}
+
+function drawLotusPetal(targetCtx, length, width, colors) {
+  targetCtx.beginPath();
+  targetCtx.moveTo(0, 0);
+  targetCtx.bezierCurveTo(-width * 0.6, length * 0.3, -width * 0.5, length * 0.85, 0, length);
+  targetCtx.bezierCurveTo(width * 0.5, length * 0.85, width * 0.6, length * 0.3, 0, 0);
+  targetCtx.closePath();
+
+  const grad = targetCtx.createLinearGradient(0, 0, 0, length);
+  grad.addColorStop(0, colors[0]);
+  grad.addColorStop(0.5, colors[1]);
+  grad.addColorStop(0.9, colors[2]);
+  grad.addColorStop(1, colors[3] || colors[2]);
+  targetCtx.fillStyle = grad;
+  targetCtx.fill();
+
+  targetCtx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
+  targetCtx.lineWidth = 1;
+  targetCtx.stroke();
+}
+
+function drawDiyaLamp(targetCtx, x, y, size, angle, theme, time) {
+  targetCtx.save();
+  targetCtx.translate(x, y);
+  targetCtx.rotate(angle + Math.PI / 2);
+
+  // Lamp brass bowl
+  const bGrad = targetCtx.createRadialGradient(0, 0, size * 0.2, 0, 0, size);
+  bGrad.addColorStop(0, theme.lampBody[0]);
+  bGrad.addColorStop(0.4, theme.lampBody[1]);
+  bGrad.addColorStop(0.8, theme.lampBody[2]);
+  bGrad.addColorStop(1, theme.lampBody[3]);
+
+  targetCtx.fillStyle = bGrad;
+  targetCtx.beginPath();
+  targetCtx.ellipse(0, 0, size * 0.6, size * 0.4, 0, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.strokeStyle = '#fff3a0';
+  targetCtx.lineWidth = 1.5;
+  targetCtx.stroke();
+
+  // Oil rim
+  targetCtx.fillStyle = '#6d4c41';
+  targetCtx.beginPath();
+  targetCtx.ellipse(0, -size * 0.05, size * 0.45, size * 0.25, 0, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  // Flame flicker physics
+  const flicker = Math.sin(time * 0.01 + x + y) * 0.15 + Math.cos(time * 0.02 + y) * 0.1;
+  const flameHeight = size * (0.85 + flicker);
+  const flameWidth = size * (0.45 + flicker * 0.5);
+
+  // Flame outer glow
+  const glowGrad = targetCtx.createRadialGradient(0, -size * 0.3, size * 0.1, 0, -size * 0.3, size * 1.6);
+  glowGrad.addColorStop(0, theme.lampGlow);
+  glowGrad.addColorStop(1, 'transparent');
+  targetCtx.fillStyle = glowGrad;
+  targetCtx.beginPath();
+  targetCtx.arc(0, -size * 0.3, size * 1.6, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  // Flame body
+  targetCtx.beginPath();
+  targetCtx.moveTo(-flameWidth * 0.5, -size * 0.2);
+  targetCtx.quadraticCurveTo(-flameWidth * 0.6, -size * 0.6, 0, -size * 0.2 - flameHeight);
+  targetCtx.quadraticCurveTo(flameWidth * 0.6, -size * 0.6, flameWidth * 0.5, -size * 0.2);
+  targetCtx.closePath();
+
+  const fGrad = targetCtx.createLinearGradient(0, -size * 0.2, 0, -size * 0.2 - flameHeight);
+  fGrad.addColorStop(0, '#ff3d00');
+  fGrad.addColorStop(0.4, '#ff9100');
+  fGrad.addColorStop(0.8, '#ffea00');
+  fGrad.addColorStop(1, '#ffffff');
+  targetCtx.fillStyle = fGrad;
+  targetCtx.fill();
+
+  // Inner bright flame core
+  targetCtx.beginPath();
+  targetCtx.moveTo(-flameWidth * 0.25, -size * 0.2);
+  targetCtx.quadraticCurveTo(-flameWidth * 0.3, -size * 0.5, 0, -size * 0.2 - flameHeight * 0.7);
+  targetCtx.quadraticCurveTo(flameWidth * 0.3, -size * 0.5, flameWidth * 0.25, -size * 0.2);
+  targetCtx.closePath();
+  targetCtx.fillStyle = '#ffffff';
+  targetCtx.fill();
+
+  targetCtx.restore();
+}
+
+// Centerpiece Drawers
+function drawNilavilakku(targetCtx, cx, cy, radius, theme, time) {
+  targetCtx.save();
+  targetCtx.translate(cx, cy);
+
+  // Base concentric rings
+  const bGrad = targetCtx.createRadialGradient(0, 0, 5, 0, 0, radius);
+  bGrad.addColorStop(0, '#fff9c4');
+  bGrad.addColorStop(0.3, '#ffd54f');
+  bGrad.addColorStop(0.7, '#ff8f00');
+  bGrad.addColorStop(1, '#ff6f00');
+
+  targetCtx.fillStyle = bGrad;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, radius, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.strokeStyle = '#ffffff';
+  targetCtx.lineWidth = 3;
+  targetCtx.stroke();
+
+  // Ornate petal plate
+  const petCount = 12;
+  for (let i = 0; i < petCount; i++) {
+    targetCtx.save();
+    targetCtx.rotate((i * Math.PI * 2) / petCount);
+    targetCtx.fillStyle = '#ffb300';
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, radius * 0.8, radius * 0.15, radius * 0.1, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+  }
+
+  // Multi-wick Diya Flames around central lamp (5 traditional wicks)
+  const wicks = 5;
+  for (let i = 0; i < wicks; i++) {
+    const ang = (i * Math.PI * 2) / wicks - Math.PI / 2;
+    const wx = Math.cos(ang) * (radius * 0.65);
+    const wy = Math.sin(ang) * (radius * 0.65);
+    drawDiyaLamp(targetCtx, wx, wy, radius * 0.28, ang, theme, time);
+  }
+
+  // Center Spire / Stupa of Nilavilakku
+  const cGrad = targetCtx.createRadialGradient(0, 0, 0, 0, 0, radius * 0.4);
+  cGrad.addColorStop(0, '#ffffff');
+  cGrad.addColorStop(0.3, '#fff59d');
+  cGrad.addColorStop(0.8, '#ff8f00');
+  cGrad.addColorStop(1, '#e65100');
+
+  targetCtx.fillStyle = cGrad;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, radius * 0.4, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.strokeStyle = '#ffd700';
+  targetCtx.lineWidth = 2;
+  targetCtx.stroke();
+
+  // Crown Diya Flame in the dead center
+  drawDiyaLamp(targetCtx, 0, 0, radius * 0.35, -Math.PI / 2, theme, time);
+
+  targetCtx.restore();
+}
+
+function drawCenterLotus(targetCtx, cx, cy, radius, theme) {
+  targetCtx.save();
+  targetCtx.translate(cx, cy);
+
+  const layers = [
+    { count: 16, r: radius * 0.95, w: radius * 0.35, colors: theme.lotus },
+    { count: 12, r: radius * 0.75, w: radius * 0.32, colors: theme.lotus },
+    { count: 8, r: radius * 0.55, w: radius * 0.28, colors: theme.lotus }
+  ];
+
+  layers.forEach((l, idx) => {
+    for (let i = 0; i < l.count; i++) {
+      targetCtx.save();
+      targetCtx.rotate((i * Math.PI * 2) / l.count + (idx * Math.PI / l.count));
+      drawLotusPetal(targetCtx, l.r, l.w, l.colors);
+      targetCtx.restore();
+    }
+  });
+
+  // Lotus Golden Pericarp / Stamen Core
+  const stamenGrad = targetCtx.createRadialGradient(0, 0, 2, 0, 0, radius * 0.3);
+  stamenGrad.addColorStop(0, '#ffffff');
+  stamenGrad.addColorStop(0.5, '#ffd700');
+  stamenGrad.addColorStop(1, '#ff6f00');
+
+  targetCtx.fillStyle = stamenGrad;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, radius * 0.3, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.strokeStyle = '#fff';
+  targetCtx.lineWidth = 2;
+  targetCtx.stroke();
+
+  // Pollen dots
+  for (let i = 0; i < 12; i++) {
+    const ang = (i * Math.PI * 2) / 12;
+    const px = Math.cos(ang) * (radius * 0.18);
+    const py = Math.sin(ang) * (radius * 0.18);
+    targetCtx.fillStyle = '#fff8e1';
+    targetCtx.beginPath();
+    targetCtx.arc(px, py, 3, 0, Math.PI * 2);
+    targetCtx.fill();
+  }
+
+  targetCtx.restore();
+}
+
+function drawKathakaliMotif(targetCtx, cx, cy, radius, theme) {
+  targetCtx.save();
+  targetCtx.translate(cx, cy);
+
+  // Kathakali Kireedam (Crown) Circular Halo (Thirumudi)
+  const haloGrad = targetCtx.createRadialGradient(0, 0, 10, 0, 0, radius);
+  haloGrad.addColorStop(0, '#ffd700');
+  haloGrad.addColorStop(0.6, '#ff8f00');
+  haloGrad.addColorStop(0.9, '#d84315');
+  haloGrad.addColorStop(1, '#bf360c');
+
+  targetCtx.fillStyle = haloGrad;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, radius, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  // Crown rays
+  const rays = 24;
+  for (let i = 0; i < rays; i++) {
+    targetCtx.save();
+    targetCtx.rotate((i * Math.PI * 2) / rays);
+    targetCtx.fillStyle = '#fff';
+    targetCtx.beginPath();
+    targetCtx.arc(0, radius * 0.9, 4, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+  }
+
+  // Green Paccha Face Base
+  const faceGrad = targetCtx.createRadialGradient(0, 0, 5, 0, 0, radius * 0.58);
+  faceGrad.addColorStop(0, '#00e676');
+  faceGrad.addColorStop(0.7, '#00c853');
+  faceGrad.addColorStop(1, '#1b5e20');
+
+  targetCtx.fillStyle = faceGrad;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, radius * 0.58, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.strokeStyle = '#ffffff';
+  targetCtx.lineWidth = 4;
+  targetCtx.stroke();
+
+  // Kathakali Eyes & Chutti White Border
+  targetCtx.fillStyle = '#ffffff';
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, radius * 0.48, 0.2 * Math.PI, 0.8 * Math.PI);
+  targetCtx.lineWidth = 6;
+  targetCtx.strokeStyle = '#ffffff';
+  targetCtx.stroke();
+
+  // Red lips / Tilak
+  targetCtx.fillStyle = '#d50000';
+  targetCtx.beginPath();
+  targetCtx.arc(0, -radius * 0.15, radius * 0.08, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  targetCtx.beginPath();
+  targetCtx.arc(0, radius * 0.2, radius * 0.12, 0, Math.PI);
+  targetCtx.fill();
+
+  targetCtx.restore();
+}
+
+function drawSunMandala(targetCtx, cx, cy, radius, theme) {
+  targetCtx.save();
+  targetCtx.translate(cx, cy);
+
+  const grad = targetCtx.createRadialGradient(0, 0, 5, 0, 0, radius);
+  grad.addColorStop(0, '#fff');
+  grad.addColorStop(0.4, '#ffd600');
+  grad.addColorStop(0.8, '#ff6d00');
+  grad.addColorStop(1, '#d50000');
+
+  targetCtx.fillStyle = grad;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, radius, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  // Interlocking geometric triangles (Sri Yantra motif)
+  targetCtx.strokeStyle = '#ffffff';
+  targetCtx.lineWidth = 2.5;
+  for (let i = 0; i < 4; i++) {
+    const offset = (i * Math.PI) / 4;
+    targetCtx.beginPath();
+    for (let j = 0; j < 3; j++) {
+      const a = offset + (j * Math.PI * 2) / 3;
+      const x = Math.cos(a) * (radius * 0.75);
+      const y = Math.sin(a) * (radius * 0.75);
+      if (j === 0) targetCtx.moveTo(x, y);
+      else targetCtx.lineTo(x, y);
+    }
+    targetCtx.closePath();
+    targetCtx.stroke();
+  }
+
+  targetCtx.restore();
+}
+
+// MAIN POOKALAM RENDERER (Supports off-screen and on-screen contexts cleanly)
+function drawPookalam(targetCtx = ctx, targetWidth = (canvas ? canvas.width : 1000), targetHeight = (canvas ? canvas.height : 1000), time = performance.now()) {
+  if (!targetCtx) return;
+  const cx = targetWidth / 2;
+  const cy = targetHeight / 2;
+  const maxR = targetWidth * 0.46;
+  const theme = THEMES[state.theme] || THEMES.traditional;
+  const sym = state.symmetry;
+  const bloom = state.bloomProgress;
+
+  targetCtx.save();
+  targetCtx.translate(cx, cy);
+  targetCtx.rotate(state.rotationAngle);
+
+  // ==========================================
+  // LAYER 1: OUTER FESTIVE BASE & SCALLOPS
+  // ==========================================
+  if (bloom > 0.05) {
+    const l1Prog = Math.min(1, bloom / 0.3);
+    const r1 = maxR * l1Prog;
+
+    // Outer Dark Trim Base
+    const outerGrad = targetCtx.createRadialGradient(0, 0, r1 * 0.85, 0, 0, r1);
+    outerGrad.addColorStop(0, theme.outerRing[0]);
+    outerGrad.addColorStop(0.6, theme.outerRing[1]);
+    outerGrad.addColorStop(1, theme.outerRing[2]);
+
+    targetCtx.fillStyle = outerGrad;
+    targetCtx.beginPath();
+    targetCtx.arc(0, 0, r1, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Scalloped floral outer ring
+    const scallops = sym * 2;
+    targetCtx.fillStyle = theme.goldTrim;
+    for (let i = 0; i < scallops; i++) {
+      const a = (i * Math.PI * 2) / scallops;
+      const sx = Math.cos(a) * (r1 * 0.96);
+      const sy = Math.sin(a) * (r1 * 0.96);
+      targetCtx.beginPath();
+      targetCtx.arc(sx, sy, r1 * 0.038, 0, Math.PI * 2);
+      targetCtx.fill();
+    }
+
+    // Golden beaded border line
+    targetCtx.strokeStyle = theme.goldTrim;
+    targetCtx.lineWidth = 3;
+    targetCtx.beginPath();
+    targetCtx.arc(0, 0, r1 * 0.92, 0, Math.PI * 2);
+    targetCtx.stroke();
+  }
+
+  // ==========================================
+  // LAYER 2: LARGE CHEVRON / MARIGOLD PETAL RING
+  // ==========================================
+  if (bloom > 0.2) {
+    const l2Prog = Math.min(1, (bloom - 0.2) / 0.25);
+    const count2 = sym * 2;
+    const petLen = maxR * 0.88 * l2Prog;
+    const petWidth = (Math.PI * 2 * maxR * 0.8) / count2 * 1.35;
+
+    for (let i = 0; i < count2; i++) {
+      targetCtx.save();
+      targetCtx.rotate((i * Math.PI * 2) / count2);
+      drawPetal(targetCtx, petLen, petWidth, theme.petals1[0], theme.petals1[1], theme.petals1[2]);
+      targetCtx.restore();
+    }
+  }
+
+  // ==========================================
+  // LAYER 3: CONTRASTING GEOMETRIC STAR RING
+  // ==========================================
+  if (bloom > 0.35) {
+    const l3Prog = Math.min(1, (bloom - 0.35) / 0.25);
+    const count3 = sym;
+    const r3 = maxR * 0.68 * l3Prog;
+    const w3 = (Math.PI * 2 * r3) / count3 * 1.1;
+
+    // Concentric ring band
+    targetCtx.fillStyle = theme.petals2[0];
+    targetCtx.beginPath();
+    targetCtx.arc(0, 0, r3, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    for (let i = 0; i < count3; i++) {
+      targetCtx.save();
+      targetCtx.rotate((i * Math.PI * 2) / count3 + (Math.PI / count3));
+      drawLotusPetal(targetCtx, r3, w3, theme.petals2);
+      targetCtx.restore();
+    }
+  }
+
+  // ==========================================
+  // LAYER 4: INLAID DIAMOND & FLOWER RING
+  // ==========================================
+  if (bloom > 0.5) {
+    const l4Prog = Math.min(1, (bloom - 0.5) / 0.25);
+    const count4 = sym * 2;
+    const r4 = maxR * 0.52 * l4Prog;
+    const w4 = (Math.PI * 2 * r4) / count4 * 1.25;
+
+    for (let i = 0; i < count4; i++) {
+      targetCtx.save();
+      targetCtx.rotate((i * Math.PI * 2) / count4);
+      drawPetal(targetCtx, r4, w4, theme.petals3[0], theme.petals3[1], theme.goldTrim);
+      targetCtx.restore();
+    }
+  }
+
+  // ==========================================
+  // LAYER 5: TULSI / SHANKHUPUSHPAM INNER PETALS
+  // ==========================================
+  if (bloom > 0.65) {
+    const l5Prog = Math.min(1, (bloom - 0.65) / 0.2);
+    const count5 = sym;
+    const r5 = maxR * 0.38 * l5Prog;
+    const w5 = (Math.PI * 2 * r5) / count5 * 1.15;
+
+    for (let i = 0; i < count5; i++) {
+      targetCtx.save();
+      targetCtx.rotate((i * Math.PI * 2) / count5 + (Math.PI / count5));
+      drawPetal(targetCtx, r5, w5, theme.petals4[0], theme.petals4[1], theme.petals4[2]);
+      targetCtx.restore();
+    }
+  }
+
+  // ==========================================
+  // LAYER 6: CENTERPIECE MOTIF
+  // ==========================================
+  if (bloom > 0.8) {
+    const l6Prog = Math.min(1, (bloom - 0.8) / 0.2);
+    const centerR = maxR * 0.26 * l6Prog;
+
+    if (state.motif === 'nilavilakku') {
+      drawNilavilakku(targetCtx, 0, 0, centerR, theme, time);
+    } else if (state.motif === 'lotus') {
+      drawCenterLotus(targetCtx, 0, 0, centerR, theme);
+    } else if (state.motif === 'kathakali') {
+      drawKathakaliMotif(targetCtx, 0, 0, centerR, theme);
+    } else {
+      drawSunMandala(targetCtx, 0, 0, centerR, theme);
+    }
+  }
+
+  // ==========================================
+  // LAYER 7: OUTER DIYA LAMPS (12 Lamps Ring)
+  // ==========================================
+  if (bloom >= 0.95) {
+    const diyaCount = 12;
+    const diyaDist = maxR * 0.94;
+    for (let i = 0; i < diyaCount; i++) {
+      const angle = (i * Math.PI * 2) / diyaCount;
+      const dx = Math.cos(angle) * diyaDist;
+      const dy = Math.sin(angle) * diyaDist;
+      drawDiyaLamp(targetCtx, dx, dy, maxR * 0.075, angle, theme, time);
+    }
+  }
+
+  targetCtx.restore();
+
+  // Render sparkles on the main screen context
+  if (targetCtx === ctx) {
+    for (let i = state.sparkles.length - 1; i >= 0; i--) {
+      const p = state.sparkles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= p.decay;
+
+      if (p.life <= 0) {
+        state.sparkles.splice(i, 1);
+        continue;
+      }
+
+      targetCtx.save();
+      targetCtx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      targetCtx.fillStyle = p.color;
+      targetCtx.shadowColor = p.color;
+      targetCtx.shadowBlur = 8;
+      targetCtx.beginPath();
+      targetCtx.arc(p.x, p.y, Math.max(0.5, p.size * p.life), 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+  }
+}
+
+// Background Canvas Particle Loop
+function renderBgPetals() {
+  if (!bgCtx || !bgCanvas) return;
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+  if (!state.petalsRain) return;
+
+  for (let p of bgPetals) {
+    p.y += p.speedY * state.speed;
+    p.x += p.speedX * state.speed;
+    p.rotation += p.rotSpeed * state.speed;
+
+    if (p.y > bgCanvas.height + 20) {
+      p.y = -20;
+      p.x = Math.random() * bgCanvas.width;
+    }
+    if (p.x > bgCanvas.width + 20) p.x = -20;
+    if (p.x < -20) p.x = bgCanvas.width + 20;
+
+    bgCtx.save();
+    bgCtx.translate(p.x, p.y);
+    bgCtx.rotate(p.rotation);
+    bgCtx.globalAlpha = p.opacity;
+    bgCtx.fillStyle = p.color;
+
+    // Draw soft flower petal
+    bgCtx.beginPath();
+    bgCtx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+    bgCtx.fill();
+    bgCtx.restore();
+  }
+}
+
+// 3D Parallax Perspective Physics
+let targetTiltX = 0, targetTiltY = 0;
+let currentTiltX = 0, currentTiltY = 0;
+
+window.addEventListener('mousemove', (e) => {
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  const normX = (e.clientX - cx) / (cx || 1);
+  const normY = (e.clientY - cy) / (cy || 1);
+  targetTiltX = -Math.max(-1, Math.min(1, normY)) * 12;
+  targetTiltY = Math.max(-1, Math.min(1, normX)) * 12;
+});
+
+window.addEventListener('mouseleave', () => {
+  targetTiltX = 0;
+  targetTiltY = 0;
+});
+
+window.addEventListener('deviceorientation', (e) => {
+  if (typeof e.gamma === 'number' && typeof e.beta === 'number' && !isNaN(e.gamma) && !isNaN(e.beta)) {
+    targetTiltY = Math.max(-1, Math.min(1, e.gamma / 30)) * 12;
+    targetTiltX = Math.max(-1, Math.min(1, (e.beta - 45) / 30)) * 12;
+  }
+}, { passive: true });
+
+// Main Animation Frame with clamped delta to prevent tab-switching frame jumps
+let lastTime = performance.now();
+function animate(now) {
+  const delta = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+
+  // 3D Tilt interpolation
+  currentTiltX += (targetTiltX - currentTiltX) * 0.08;
+  currentTiltY += (targetTiltY - currentTiltY) * 0.08;
+  const stageEl = document.querySelector('.pookalam-stage');
+  if (stageEl) {
+    stageEl.style.transform = `perspective(1000px) rotateX(${currentTiltX.toFixed(2)}deg) rotateY(${currentTiltY.toFixed(2)}deg)`;
+  }
+
+  // Rotation logic
+  if (state.rotating) {
+    state.rotationAngle += 0.15 * delta * state.speed;
+  }
+
+  // Blooming animation logic
+  if (state.isBlooming) {
+    state.bloomProgress += delta * 0.7 * state.speed;
+    if (state.bloomProgress >= 1) {
+      state.bloomProgress = 1;
+      state.isBlooming = false;
+    }
+  }
+
+  if (ctx && canvas) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawPookalam(ctx, canvas.width, canvas.height, now);
+  }
+  renderBgPetals();
+
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// Background Festive Music Audio Management
+const bgMusic = document.getElementById('bgMusic') || new Audio('Audio.m4a');
+if (bgMusic) {
+  bgMusic.loop = true;
+  bgMusic.addEventListener('error', () => {
+    // Fallback if case sensitivity differences exist on some hosting servers
+    if (!bgMusic.src.toLowerCase().endsWith('audio.m4a')) {
+      bgMusic.src = 'audio.m4a';
+    }
+  });
+}
+
+function playBgMusic() {
+  if (!bgMusic) return;
+  state.audioEnabled = true;
+  const audioStatus = document.getElementById('audioStatus');
+  const btnAudio = document.getElementById('btnAudio');
+  if (audioStatus) audioStatus.textContent = 'On';
+  if (btnAudio) btnAudio.classList.add('active');
+
+  const playPromise = bgMusic.play();
+  if (playPromise !== undefined) {
+    playPromise
+      .then(() => {
+        state.audioEnabled = true;
+        if (audioStatus) audioStatus.textContent = 'On';
+        if (btnAudio) btnAudio.classList.add('active');
+      })
+      .catch(() => {
+        // Autoplay policy: waiting for first user click/touch gesture
+        const unlockAudio = () => {
+          if (state.audioEnabled && bgMusic.paused) {
+            bgMusic.play().then(() => {
+              if (audioStatus) audioStatus.textContent = 'On';
+              if (btnAudio) btnAudio.classList.add('active');
+            }).catch(() => {});
+          }
+          window.removeEventListener('click', unlockAudio);
+          window.removeEventListener('touchstart', unlockAudio);
+          window.removeEventListener('pointerdown', unlockAudio);
+        };
+        window.addEventListener('click', unlockAudio, { once: true });
+        window.addEventListener('touchstart', unlockAudio, { once: true });
+        window.addEventListener('pointerdown', unlockAudio, { once: true });
+      });
+  }
+}
+
+function pauseBgMusic() {
+  if (!bgMusic) return;
+  bgMusic.pause();
+  state.audioEnabled = false;
+  const audioStatus = document.getElementById('audioStatus');
+  const btnAudio = document.getElementById('btnAudio');
+  if (audioStatus) audioStatus.textContent = 'Off';
+  if (btnAudio) btnAudio.classList.remove('active');
+}
+
+// Audio Web Synth (Festival Tambura & Bell chimes)
+function initAudio() {
+  try {
+    if (!state.audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        state.audioCtx = new AudioContext();
+      }
+    }
+    if (state.audioCtx && state.audioCtx.state === 'suspended') {
+      state.audioCtx.resume();
+    }
+  } catch (e) {
+    console.warn("Audio Context init warning:", e);
+  }
+}
+
+function playChime(freq = 528) {
+  initAudio();
+  if (!state.audioCtx) return;
+
+  try {
+    const osc = state.audioCtx.createOscillator();
+    const gain = state.audioCtx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.5, state.audioCtx.currentTime + 0.8);
+
+    gain.gain.setValueAtTime(0.18, state.audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + 1.2);
+
+    osc.connect(gain);
+    gain.connect(state.audioCtx.destination);
+
+    osc.start();
+    osc.stop(state.audioCtx.currentTime + 1.2);
+  } catch (e) {
+    console.warn("Audio chime playback note:", e);
+  }
+}
+
+// UI Elements & Handlers
+document.addEventListener('DOMContentLoaded', () => {
+  const btnBloom = document.getElementById('btnBloom');
+  const btnRotate = document.getElementById('btnRotate');
+  const rotateStatus = document.getElementById('rotateStatus');
+  const btnPetals = document.getElementById('btnPetals');
+  const petalsStatus = document.getElementById('petalsStatus');
+  const btnAudio = document.getElementById('btnAudio');
+  const audioStatus = document.getElementById('audioStatus');
+  const btnExport = document.getElementById('btnExport');
+  const btnAbout = document.getElementById('btnAbout');
+  const modal = document.getElementById('aboutModal');
+  const modalClose = document.getElementById('modalClose');
+  const toast = document.getElementById('toast');
+
+  const themeSelect = document.getElementById('themeSelect');
+  const motifSelect = document.getElementById('motifSelect');
+  const symmetryRange = document.getElementById('symmetryRange');
+  const symmetryVal = document.getElementById('symmetryVal');
+  const speedRange = document.getElementById('speedRange');
+  const speedVal = document.getElementById('speedVal');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+  }
+
+  // Bloom trigger
+  if (btnBloom) {
+    btnBloom.addEventListener('click', () => {
+      state.bloomProgress = 0;
+      state.isBlooming = true;
+      playChime(330);
+      showToast("🌸 Blooming Pookalam...");
+    });
+  }
+
+  // Rotate trigger (Plays music when rotation starts, pauses music when rotation stops)
+  if (btnRotate) {
+    btnRotate.addEventListener('click', () => {
+      state.rotating = !state.rotating;
+      if (rotateStatus) rotateStatus.textContent = state.rotating ? 'On' : 'Off';
+      btnRotate.classList.toggle('active', state.rotating);
+      if (state.rotating) {
+        playBgMusic();
+      } else {
+        pauseBgMusic();
+      }
+      playChime(440);
+    });
+  }
+
+  // Petals rain
+  if (btnPetals) {
+    btnPetals.addEventListener('click', () => {
+      state.petalsRain = !state.petalsRain;
+      if (petalsStatus) petalsStatus.textContent = state.petalsRain ? 'On' : 'Off';
+      btnPetals.classList.toggle('active', state.petalsRain);
+    });
+  }
+
+  // Sound toggle (Direct Music Mute / Play toggle)
+  if (btnAudio) {
+    btnAudio.addEventListener('click', () => {
+      if (!bgMusic || bgMusic.paused) {
+        playBgMusic();
+        showToast("🎵 Music On");
+      } else {
+        pauseBgMusic();
+        showToast("🎵 Music Off");
+      }
+    });
+  }
+
+  // Export High-Res PNG (Clean off-screen rendering without mutating DOM canvas)
+  if (btnExport) {
+    btnExport.addEventListener('click', () => {
+      try {
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = 2000;
+        exportCanvas.height = 2000;
+        const expCtx = exportCanvas.getContext('2d');
+
+        // Draw dark festive backdrop
+        const bgGrad = expCtx.createRadialGradient(1000, 1000, 100, 1000, 1000, 1400);
+        bgGrad.addColorStop(0, '#2e0817');
+        bgGrad.addColorStop(0.7, '#15020a');
+        bgGrad.addColorStop(1, '#080004');
+        expCtx.fillStyle = bgGrad;
+        expCtx.fillRect(0, 0, 2000, 2000);
+
+        // Draw Pookalam at 2000x2000 directly onto export canvas with complete bloom
+        const prevBloom = state.bloomProgress;
+        state.bloomProgress = 1;
+        drawPookalam(expCtx, 2000, 2000, performance.now());
+        state.bloomProgress = prevBloom;
+
+        // Add banner title
+        expCtx.fillStyle = 'rgba(249, 212, 35, 0.9)';
+        expCtx.font = 'bold 36px "Cinzel Decorative", serif';
+        expCtx.textAlign = 'center';
+        expCtx.fillText('🌸 Vismaya Pookalam 2026 • TinkerHub RIT 🌸', 1000, 1920);
+
+        // Trigger file download
+        const link = document.createElement('a');
+        link.download = `vismaya-pookalam-2026-${state.theme}.png`;
+        link.href = exportCanvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast("📸 High-Resolution PNG Saved!");
+      } catch (err) {
+        console.error("Export error:", err);
+        showToast("Export failed: " + err.message);
+      }
+    });
+  }
+
+  // About Modal
+  if (btnAbout && modal) {
+    btnAbout.addEventListener('click', () => modal.classList.add('open'));
+  }
+  if (modalClose && modal) {
+    modalClose.addEventListener('click', () => modal.classList.remove('open'));
+  }
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('open');
+    });
+  }
+
+  // Configuration Inputs
+  if (themeSelect) {
+    themeSelect.addEventListener('change', (e) => {
+      state.theme = e.target.value;
+      playChime(392);
+    });
+  }
+
+  if (motifSelect) {
+    motifSelect.addEventListener('change', (e) => {
+      state.motif = e.target.value;
+      playChime(493);
+    });
+  }
+
+  if (symmetryRange && symmetryVal) {
+    symmetryRange.addEventListener('input', (e) => {
+      state.symmetry = parseInt(e.target.value, 10);
+      symmetryVal.textContent = `${state.symmetry}-Fold`;
+    });
+  }
+
+  if (speedRange && speedVal) {
+    speedRange.addEventListener('input', (e) => {
+      state.speed = parseFloat(e.target.value);
+      speedVal.textContent = `${state.speed}x`;
+    });
+  }
+
+  // Auto bloom on initial load
+  setTimeout(() => {
+    state.bloomProgress = 0;
+    state.isBlooming = true;
+  }, 300);
+
+  // Auto-enable celestial rotation and start music after 10 seconds
+  setTimeout(() => {
+    if (!state.rotating) {
+      state.rotating = true;
+      if (rotateStatus) rotateStatus.textContent = 'On';
+      if (btnRotate) btnRotate.classList.add('active');
+      playBgMusic();
+    }
+  }, 10000);
+});

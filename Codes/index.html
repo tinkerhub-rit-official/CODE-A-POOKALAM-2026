@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vismaya Pookalam 2026 | Digital Floral Carpet</title>
+  <meta name="description" content="Vismaya Pookalam - Interactive Digital Floral Carpet created for Code-a-Pookalam 2026 by TinkerHub RIT">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;900&family=Outfit:wght@300;400;600;700&family=Yatra+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient Falling Petals Background Canvas -->
+  <canvas id="bgCanvas" class="bg-canvas"></canvas>
+
+  <!-- Header -->
+  <header>
+    <h1>VISMAYA POOKALAM</h1>
+    <div class="subtitle">✨ ഓണാശംസകൾ • Happy Onam 2026 ✨</div>
+  </header>
+
+  <!-- Main Canvas Stage -->
+  <main>
+    <div class="pookalam-stage">
+      <canvas id="pookalamCanvas" width="1000" height="1000" title="Click or drag anywhere to add floral sparkles!"></canvas>
+      <div class="lamp-glow"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-wrapper">
+      <!-- Main Action Buttons -->
+      <div class="btn-group">
+        <button id="btnBloom" class="btn primary" title="Replay the floral blooming layout animation">
+          <span>🌸</span> Bloom Pookalam
+        </button>
+        <button id="btnRotate" class="btn" title="Toggle smooth celestial rotation">
+          <span>🔄</span> Rotate: <strong id="rotateStatus">Off</strong>
+        </button>
+        <button id="btnPetals" class="btn" title="Toggle falling Onam petals">
+          <span>🍃</span> Petals: <strong id="petalsStatus">On</strong>
+        </button>
+        <button id="btnAudio" class="btn" title="Toggle peaceful festive drone / chimes">
+          <span>🎵</span> Sound: <strong id="audioStatus">Off</strong>
+        </button>
+        <button id="btnExport" class="btn" title="Download High-Res 2000x2000 PNG image">
+          <span>📸</span> Save PNG
+        </button>
+        <button id="btnAbout" class="btn" title="About Onam and this Pookalam">
+          <span>ℹ️</span> About Art
+        </button>
+      </div>
+
+      <!-- Config Grid -->
+      <div class="controls-grid">
+        <div class="control-item">
+          <label class="control-label" for="themeSelect">Color Palette</label>
+          <select id="themeSelect">
+            <option value="traditional">Traditional Onam (Gold & Crimson)</option>
+            <option value="royal">Royal Padmanabha (Gold & Sapphire)</option>
+            <option value="sunset">Sunset Saffron (Amber & Coral)</option>
+            <option value="kasavu">Kasavu & Emerald (Ivory & Gold)</option>
+            <option value="enchanted">Enchanted Twilight (Violet & Rose)</option>
+          </select>
+        </div>
+
+        <div class="control-item">
+          <label class="control-label" for="motifSelect">Centerpiece Motif</label>
+          <select id="motifSelect">
+            <option value="nilavilakku">Golden Nilavilakku (Traditional Lamp)</option>
+            <option value="lotus">Sacred Sahasrara Lotus</option>
+            <option value="kathakali">Kathakali Crown Motif</option>
+            <option value="mandala">Radiant Sun Mandala</option>
+          </select>
+        </div>
+
+        <div class="control-item">
+          <label class="control-label" for="symmetryRange">
+            <span>Symmetry Petals</span>
+            <span id="symmetryVal">16-Fold</span>
+          </label>
+          <input type="range" id="symmetryRange" min="8" max="32" step="8" value="16">
+        </div>
+
+        <div class="control-item">
+          <label class="control-label" for="speedRange">
+            <span>Animation Speed</span>
+            <span id="speedVal">1x</span>
+          </label>
+          <input type="range" id="speedRange" min="0.5" max="2.5" step="0.25" value="1">
+        </div>
+      </div>
+
+      <!-- Footer Info Bar -->
+      <div class="info-bar">
+        <div>💡 <em>Tip: Tap or drag on the Pookalam to sprinkle flower petals!</em></div>
+        <div class="creator-badge">Created by <span class="creator-name">Jobin.P.Binu</span></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    Crafted with <span>❤️</span>, Mathematics & Code for <strong>TinkerHub RIT</strong> • Onam 2026
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">Image exported successfully!</div>
+
+  <!-- About Modal -->
+  <div id="aboutModal" class="modal-overlay">
+    <div class="modal-content">
+      <button id="modalClose" class="modal-close" aria-label="Close dialog">&times;</button>
+      <h2>🌸 The Art of Pookalam</h2>
+      <p>
+        <strong>Athapookalam</strong> is an intricate floral carpet designed during the 10 days of <strong>Onam</strong> in Kerala to welcome the mythical King Mahabali. Traditionally, each ring is woven with specific auspicious blossoms:
+      </p>
+      
+      <div class="flower-tag-grid">
+        <div class="flower-tag"><span class="flower-color" style="background:#fff;"></span> Thumba (Pure White)</div>
+        <div class="flower-tag"><span class="flower-color" style="background:#ffd700;"></span> Mukkutti (Gold Yellow)</div>
+        <div class="flower-tag"><span class="flower-color" style="background:#e65100;"></span> Marigold (Deep Orange)</div>
+        <div class="flower-tag"><span class="flower-color" style="background:#d32f2f;"></span> Chethi / Ixora (Crimson)</div>
+        <div class="flower-tag"><span class="flower-color" style="background:#2e7d32;"></span> Tulsi (Sacred Green)</div>
+        <div class="flower-tag"><span class="flower-color" style="background:#303f9f;"></span> Shankhupushpam (Blue)</div>
+      </div>
+
+      <p>
+        This digital creation is procedurally rendered using parametric curves, polar geometry, ray cast shading, and canvas blending modes to recreate natural petal textures, concentric sacred geometry, and warm ambient oil lamp illumination.
+      </p>
+    </div>
+  </div>
+
+  <!-- Background Music Audio Element -->
+  <audio id="bgMusic" src="Audio.m4a" preload="auto" loop></audio>
+
+  <script src="script.js"></script>
+</body>
+</html>
