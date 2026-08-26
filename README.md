@@ -102,14 +102,14 @@ This project is **100% procedurally generated through code**:
 ## 🚀 How to Run
 
 ### Option 1: Using the Python Launcher (Recommended)
-Run the Python launcher from the root or `Codes/` folder:
+Run the Python launcher from the root folder:
 ```bash
 python pookalam.py
 ```
 *Automatically starts a local HTTP server and opens Vismaya Pookalam in your default browser.*
 
 ### Option 2: Direct Browser Launch
-Simply double-click `Codes/index.html` or open it in any modern web browser (Chrome, Firefox, Safari, Edge). No internet server or installation required.
+Simply double-click `index.html` or open it in any modern web browser (Chrome, Firefox, Safari, Edge). No internet server or installation required.
 
 ### Option 3: Using a Local HTTP Server
 
@@ -118,7 +118,7 @@ Simply double-click `Codes/index.html` or open it in any modern web browser (Chr
 # From workspace root
 python -m http.server 8000
 ```
-Then open `http://localhost:8000/Codes/index.html` in your browser.
+Then open `http://localhost:8000/index.html` in your browser.
 
 **Using Node.js:**
 ```bash
@@ -127,7 +127,7 @@ npx serve .
 
 **Using VS Code:**
 - Install the **Live Server** extension.
-- Right-click `Codes/index.html` and select **Open with Live Server**.
+- Right-click `index.html` and select **Open with Live Server**.
 
 ---
 
@@ -135,17 +135,19 @@ npx serve .
 
 ```
 CODE-A-POOKALAM-2026/
-├── Codes/                      # Complete source code & web application
-│   ├── index.html              # Main HTML5 Canvas interface
-│   ├── style.css               # Festive styles & animations
-│   ├── script.js               # Procedural geometry, physics & audio engine
-│   ├── pookalam.py             # Python app launcher
-│   └── Audio/                  # Festive background music
-├── Final Output/               # High-resolution (2000x2000) PNG exports
-├── Process and Learnings.txt   # Process report & learnings
+├── Audio.m4a                   # Festive background music
+├── index.html                  # Main HTML5 Canvas interface
+├── LICENSE                     # MIT License
+├── pookalam.py                 # Python app runner
 ├── README.md                   # Project documentation
-└── requirements.txt            # Environment specifications
-
+├── requirements.txt            # Environment specifications
+├── script.js                   # Procedural geometry, physics & audio engine
+├── style.css                   # Festive styles & animations
+├── Process and Learnings.txt   # Process report & learnings
+└── Final Output/               # High-resolution (2000x2000) PNG exports
+    ├── Final Pookalam/         # Final rendered traditional Pookalam
+    └── Other Outputs/          # Palette & motif variations
+```
 
 ## 🎊 Happy Onam! 🎊
 *Submitted for **Code-a-Pookalam 2026** organized by **TinkerHub RIT**.*  

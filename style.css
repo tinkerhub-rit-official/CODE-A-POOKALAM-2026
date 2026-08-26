@@ -79,6 +79,7 @@ h1 {
   font-size: clamp(1.8rem, 4.5vw, 3.2rem);
   background: linear-gradient(135deg, #fff2a3 0%, #f9d423 30%, #ff8c00 70%, #ff4500 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 0 25px rgba(249, 212, 35, 0.3);
   letter-spacing: 1px;
@@ -299,6 +300,7 @@ input[type="range"] {
   letter-spacing: 1px;
   background: linear-gradient(135deg, #fff9c4 0%, #ffd700 45%, #ff9800 90%, #ff5722 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
   transition: transform 0.2s ease;

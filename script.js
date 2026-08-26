@@ -433,26 +433,66 @@ function drawKathakaliMotif(targetCtx, cx, cy, radius, theme) {
   targetCtx.arc(0, 0, radius * 0.58, 0, Math.PI * 2);
   targetCtx.fill();
   targetCtx.strokeStyle = '#ffffff';
-  targetCtx.lineWidth = 4;
+  targetCtx.lineWidth = 3;
   targetCtx.stroke();
 
-  // Kathakali Eyes & Chutti White Border
-  targetCtx.fillStyle = '#ffffff';
+  // Chutti (White Sacred Facial Ridge)
   targetCtx.beginPath();
-  targetCtx.arc(0, 0, radius * 0.48, 0.2 * Math.PI, 0.8 * Math.PI);
-  targetCtx.lineWidth = 6;
+  targetCtx.arc(0, 0, radius * 0.5, 0.15 * Math.PI, 0.85 * Math.PI);
+  targetCtx.lineWidth = 5;
   targetCtx.strokeStyle = '#ffffff';
   targetCtx.stroke();
 
-  // Red lips / Tilak
+  // Forehead Red Tilak Mark
   targetCtx.fillStyle = '#d50000';
   targetCtx.beginPath();
-  targetCtx.arc(0, -radius * 0.15, radius * 0.08, 0, Math.PI * 2);
+  targetCtx.arc(0, -radius * 0.22, radius * 0.07, 0, Math.PI * 2);
   targetCtx.fill();
+  targetCtx.strokeStyle = '#ffd700';
+  targetCtx.lineWidth = 1.5;
+  targetCtx.stroke();
 
+  // Kathakali Stylized Eyes
+  const eyeOffsetX = radius * 0.22;
+  const eyeOffsetY = -radius * 0.04;
+  const eyeW = radius * 0.16;
+  const eyeH = radius * 0.08;
+
+  [-1, 1].forEach((dir) => {
+    targetCtx.save();
+    targetCtx.translate(dir * eyeOffsetX, eyeOffsetY);
+
+    // Eye white base
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, 0, eyeW, eyeH, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Iris (Black with red rim)
+    targetCtx.fillStyle = '#111111';
+    targetCtx.beginPath();
+    targetCtx.arc(0, 0, eyeH * 0.85, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Arched black eyebrow
+    targetCtx.strokeStyle = '#000000';
+    targetCtx.lineWidth = 3;
+    targetCtx.beginPath();
+    targetCtx.arc(0, -eyeH * 0.5, eyeW * 1.1, Math.PI * 1.1, Math.PI * 1.9);
+    targetCtx.stroke();
+
+    targetCtx.restore();
+  });
+
+  // Red Lips
+  targetCtx.fillStyle = '#d50000';
   targetCtx.beginPath();
-  targetCtx.arc(0, radius * 0.2, radius * 0.12, 0, Math.PI);
+  targetCtx.arc(0, radius * 0.22, radius * 0.12, 0, Math.PI);
+  targetCtx.closePath();
   targetCtx.fill();
+  targetCtx.strokeStyle = '#ffffff';
+  targetCtx.lineWidth = 1;
+  targetCtx.stroke();
 
   targetCtx.restore();
 }
@@ -775,12 +815,8 @@ function animate(now) {
 requestAnimationFrame(animate);
 
 // Background Festive Music Audio Management
-const bgMusic = document.getElementById('bgMusic') || new Audio('../Audio/Audio.m4a');
+const bgMusic = document.getElementById('bgMusic') || new Audio('Audio.m4a');
 const AUDIO_SOURCES = [
-  '../Audio/Audio.m4a',
-  'Audio/Audio.m4a',
-  '../audio/audio.m4a',
-  'audio/audio.m4a',
   'Audio.m4a'
 ];
 let audioSourceIdx = 0;
@@ -794,39 +830,39 @@ if (bgMusic) {
     if (audioSourceIdx < AUDIO_SOURCES.length) {
       bgMusic.src = AUDIO_SOURCES[audioSourceIdx];
       bgMusic.load();
-      if (state.audioEnabled) {
+      if (state.audioEnabled || state.rotating) {
         bgMusic.play().catch(() => {});
       }
     }
   });
 }
 
-function playBgMusic() {
-  if (!bgMusic) return;
-  state.audioEnabled = true;
+function updateAudioUI(isPlaying) {
+  state.audioEnabled = isPlaying;
   const audioStatus = document.getElementById('audioStatus');
   const btnAudio = document.getElementById('btnAudio');
-  if (audioStatus) audioStatus.textContent = 'On';
-  if (btnAudio) btnAudio.classList.add('active');
+  if (audioStatus) audioStatus.textContent = isPlaying ? 'On' : 'Off';
+  if (btnAudio) btnAudio.classList.toggle('active', isPlaying);
+}
 
+function playBgMusic() {
+  if (!bgMusic) return;
   initAudio();
 
   const playPromise = bgMusic.play();
   if (playPromise !== undefined) {
     playPromise
       .then(() => {
-        state.audioEnabled = true;
-        if (audioStatus) audioStatus.textContent = 'On';
-        if (btnAudio) btnAudio.classList.add('active');
+        updateAudioUI(true);
       })
       .catch(() => {
-        // Autoplay policy: waiting for first user click/touch gesture
+        // Autoplay policy prevented playback until first user gesture:
+        updateAudioUI(false);
         const unlockAudio = () => {
-          if (state.audioEnabled && bgMusic.paused) {
+          if (state.rotating && bgMusic.paused) {
             initAudio();
             bgMusic.play().then(() => {
-              if (audioStatus) audioStatus.textContent = 'On';
-              if (btnAudio) btnAudio.classList.add('active');
+              updateAudioUI(true);
             }).catch(() => {});
           }
           window.removeEventListener('click', unlockAudio);
@@ -845,11 +881,20 @@ function playBgMusic() {
 function pauseBgMusic() {
   if (!bgMusic) return;
   bgMusic.pause();
-  state.audioEnabled = false;
-  const audioStatus = document.getElementById('audioStatus');
-  const btnAudio = document.getElementById('btnAudio');
-  if (audioStatus) audioStatus.textContent = 'Off';
-  if (btnAudio) btnAudio.classList.remove('active');
+  updateAudioUI(false);
+}
+
+function setRotating(enable) {
+  state.rotating = enable;
+  const rotateStatus = document.getElementById('rotateStatus');
+  const btnRotate = document.getElementById('btnRotate');
+  if (rotateStatus) rotateStatus.textContent = enable ? 'On' : 'Off';
+  if (btnRotate) btnRotate.classList.toggle('active', enable);
+  if (enable) {
+    playBgMusic();
+  } else {
+    pauseBgMusic();
+  }
 }
 
 // Audio Web Synth (Festival Tambura & Bell chimes)
@@ -944,17 +989,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Rotate trigger (Plays music when rotation starts, pauses music when rotation stops)
+  // Rotate trigger (Starts/stops rotation and plays/stops Audio.m4a)
   if (btnRotate) {
     btnRotate.addEventListener('click', () => {
-      state.rotating = !state.rotating;
-      if (rotateStatus) rotateStatus.textContent = state.rotating ? 'On' : 'Off';
-      btnRotate.classList.toggle('active', state.rotating);
-      if (state.rotating) {
-        playBgMusic();
-      } else {
-        pauseBgMusic();
-      }
+      setRotating(!state.rotating);
       playChime(440);
     });
   }
@@ -1074,13 +1112,10 @@ document.addEventListener('DOMContentLoaded', () => {
     state.isBlooming = true;
   }, 300);
 
-  // Auto-enable celestial rotation and start music after 10 seconds
+  // Auto-enable celestial rotation and start playing Audio.m4a after 10 seconds
   setTimeout(() => {
     if (!state.rotating) {
-      state.rotating = true;
-      if (rotateStatus) rotateStatus.textContent = 'On';
-      if (btnRotate) btnRotate.classList.add('active');
-      playBgMusic();
+      setRotating(true);
     }
   }, 10000);
 });
