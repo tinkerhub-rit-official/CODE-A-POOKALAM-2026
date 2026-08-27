@@ -815,11 +815,25 @@ function animate(now) {
 requestAnimationFrame(animate);
 
 // Background Festive Music Audio Management
-const bgMusic = document.getElementById('bgMusic') || new Audio('Audio.m4a');
+const bgMusic = document.getElementById('bgMusic') || new Audio('Onam%20Audio.mp4');
 const AUDIO_SOURCES = [
-  'Audio.m4a'
+  'Onam%20Audio.mp4',
+  'Onam Audio.mp4'
 ];
 let audioSourceIdx = 0;
+let awaitingUserGestureForAudio = false;
+let autoStartTimer = null;
+
+// Global toast notification helper
+let toastTimer = null;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
 
 if (bgMusic) {
   bgMusic.loop = true;
@@ -830,7 +844,7 @@ if (bgMusic) {
     if (audioSourceIdx < AUDIO_SOURCES.length) {
       bgMusic.src = AUDIO_SOURCES[audioSourceIdx];
       bgMusic.load();
-      if (state.audioEnabled || state.rotating) {
+      if (state.audioEnabled && state.rotating) {
         bgMusic.play().catch(() => {});
       }
     }
@@ -845,6 +859,14 @@ function updateAudioUI(isPlaying) {
   if (btnAudio) btnAudio.classList.toggle('active', isPlaying);
 }
 
+function updateRotateUI(isRotating) {
+  state.rotating = isRotating;
+  const rotateStatus = document.getElementById('rotateStatus');
+  const btnRotate = document.getElementById('btnRotate');
+  if (rotateStatus) rotateStatus.textContent = isRotating ? 'On' : 'Off';
+  if (btnRotate) btnRotate.classList.toggle('active', isRotating);
+}
+
 function playBgMusic() {
   if (!bgMusic) return;
   initAudio();
@@ -853,11 +875,17 @@ function playBgMusic() {
   if (playPromise !== undefined) {
     playPromise
       .then(() => {
+        awaitingUserGestureForAudio = false;
         updateAudioUI(true);
       })
-      .catch(() => {
-        // Autoplay policy prevented playback until first user gesture:
-        updateAudioUI(false);
+      .catch((err) => {
+        // Browser autoplay policy prevented playback until first user gesture:
+        console.warn("Autoplay policy: awaiting user gesture for sound playback", err);
+        if (state.rotating && state.audioEnabled) {
+          awaitingUserGestureForAudio = true;
+          updateAudioUI(true);
+          showToast("🎵 Tap anywhere to enable festive music");
+        }
       });
   }
 }
@@ -865,20 +893,29 @@ function playBgMusic() {
 function pauseBgMusic() {
   if (!bgMusic) return;
   bgMusic.pause();
+  awaitingUserGestureForAudio = false;
   updateAudioUI(false);
 }
 
-function setRotating(enable) {
-  state.rotating = enable;
-  const rotateStatus = document.getElementById('rotateStatus');
-  const btnRotate = document.getElementById('btnRotate');
-  if (rotateStatus) rotateStatus.textContent = enable ? 'On' : 'Off';
-  if (btnRotate) btnRotate.classList.toggle('active', enable);
+/**
+ * Synchronize Rotation and Sound:
+ * When rotation starts, sound also turns on and plays Onam Audio.mp4.
+ * When rotation or sound is turned off, both turn off in unison.
+ */
+function setRotationAndSound(enable) {
+  updateRotateUI(enable);
+  updateAudioUI(enable);
+
   if (enable) {
     playBgMusic();
   } else {
     pauseBgMusic();
   }
+}
+
+// Backward compatibility alias
+function setRotating(enable) {
+  setRotationAndSound(enable);
 }
 
 // Audio Web Synth (Festival Tambura & Bell chimes)
@@ -898,11 +935,16 @@ function initAudio() {
   }
 }
 
-// Global user gesture listener to unlock Web Audio & start music if rotating
+// Global user gesture listener to unlock Web Audio & start music if rotation & sound are enabled
 const unlockAudioOnGesture = () => {
   initAudio();
-  if (state.rotating && bgMusic && bgMusic.paused) {
-    playBgMusic();
+  if (state.rotating && state.audioEnabled && bgMusic && (bgMusic.paused || awaitingUserGestureForAudio)) {
+    bgMusic.play()
+      .then(() => {
+        awaitingUserGestureForAudio = false;
+        updateAudioUI(true);
+      })
+      .catch(() => {});
   }
 };
 window.addEventListener('click', unlockAudioOnGesture, { passive: true });
@@ -957,14 +999,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const speedRange = document.getElementById('speedRange');
   const speedVal = document.getElementById('speedVal');
 
-  let toastTimer = null;
-  function showToast(msg) {
-    if (!toast) return;
-    toast.textContent = msg;
-    toast.classList.add('show');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
-  }
+
 
   // Bloom trigger
   if (btnBloom) {
@@ -976,11 +1011,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Rotate trigger (Starts/stops rotation and plays/stops Audio.m4a)
+  // Rotate trigger (Starts/stops rotation and plays/stops Onam Audio.mp4 in sync)
   if (btnRotate) {
     btnRotate.addEventListener('click', () => {
-      setRotating(!state.rotating);
-      playChime(440);
+      if (autoStartTimer) {
+        clearTimeout(autoStartTimer);
+        autoStartTimer = null;
+      }
+      const nextState = !state.rotating;
+      setRotationAndSound(nextState);
+      playChime(nextState ? 440 : 330);
+      showToast(nextState ? "🔄 Rotation & Festive Music On" : "⏸️ Rotation & Festive Music Off");
     });
   }
 
@@ -993,16 +1034,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Sound toggle (Direct Music Mute / Play toggle)
+  // Sound toggle (Starts/stops sound and rotation in sync)
   if (btnAudio) {
     btnAudio.addEventListener('click', () => {
-      if (!bgMusic || bgMusic.paused) {
-        playBgMusic();
-        showToast("🎵 Music On");
-      } else {
-        pauseBgMusic();
-        showToast("🎵 Music Off");
+      if (autoStartTimer) {
+        clearTimeout(autoStartTimer);
+        autoStartTimer = null;
       }
+      const isCurrentlyActive = state.rotating || state.audioEnabled || (bgMusic && !bgMusic.paused);
+      const nextState = !isCurrentlyActive;
+      setRotationAndSound(nextState);
+      playChime(nextState ? 528 : 330);
+      showToast(nextState ? "🎵 Festive Music & Rotation On" : "⏸️ Festive Music & Rotation Off");
     });
   }
 
@@ -1099,10 +1142,11 @@ document.addEventListener('DOMContentLoaded', () => {
     state.isBlooming = true;
   }, 300);
 
-  // Auto-enable celestial rotation and start playing Audio.m4a after 10 seconds
-  setTimeout(() => {
-    if (!state.rotating) {
-      setRotating(true);
+  // Auto-enable celestial rotation and start playing Onam Audio.mp4 after the first 10 seconds
+  autoStartTimer = setTimeout(() => {
+    if (!state.rotating && !state.audioEnabled) {
+      setRotationAndSound(true);
+      showToast("✨ Auto-Started: Rotation & Festive Music");
     }
   }, 10000);
 });

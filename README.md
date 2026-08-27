@@ -80,7 +80,7 @@ This project is **100% procedurally generated through code**:
 ## 🌀 Animation & Physics Engine
 
 - **🌸 Progressive Bloom Layout Animation:** Recreates the real-life process of creating a Pookalam layer-by-layer from center to outer perimeter.
-- **🔄 Celestial Rotation & 10s Auto-Start:** Smooth angular rotation simulating meditative revolving mandala art, auto-engaging 10 seconds post-bloom.
+- **🔄 Celestial Rotation & Festive Music (10s Auto-Start):** Smooth angular rotation simulating meditative revolving mandala art, auto-engaging 10 seconds post-bloom in sync with festive background audio (*Onam Audio.mp4*).
 - **🌐 Interactive 3D Parallax Tilt:** Real-time mouse position and mobile gyroscope integration rendering 3D perspective pitch and yaw angles ($[-12^\circ, +12^\circ]$).
 - **🍃 Falling Petals Particle System:** 45 kinetic particles with individual drift velocities, sinusoidal sway, and spin physics:
   $$\Delta y = v_y \cdot \text{speed}, \quad \Delta x = v_x \cdot \text{speed}, \quad \Delta \theta = \omega \cdot \text{speed}$$
@@ -94,7 +94,7 @@ This project is **100% procedurally generated through code**:
 - **Interactive Flower Sprinkle:** Click or drag across the canvas on desktop or touch screens to cast sparkling floral bursts with physics-based particle decay.
 - **Symmetry Controller:** Dynamically adjust the rotational symmetry from 8-fold to 32-fold in real time.
 - **Speed Slider:** Control the global animation rate from 0.5× to 2.5×.
-- **Sound Toggle:** Enable or disable Web Audio synthesized ambient chimes tuned to harmonic intervals.
+- **Sound & Rotation Synchronized Toggles:** One-click synchronized play/pause for celestial rotation and festive background music (*Onam Audio.mp4*).
 - **Touch-Optimized:** Seamless mobile touch support with zero gesture interference.
 
 ---
@@ -135,7 +135,7 @@ npx serve .
 
 ```
 CODE-A-POOKALAM-2026/
-├── Audio.m4a                   # Festive background music
+├── Onam Audio.mp4              # Festive background music
 ├── index.html                  # Main HTML5 Canvas interface
 ├── LICENSE                     # MIT License
 ├── pookalam.py                 # Python app runner
